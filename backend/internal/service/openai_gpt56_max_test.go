@@ -68,10 +68,15 @@ func TestNormalizeOpenAIReasoningEffortForMaxCapableModels(t *testing.T) {
 		{name: "Sol 保留 max", raw: "max", model: "gpt-5.6-sol", want: "max"},
 		{name: "Terra 保留 max", raw: "max", model: "openai/gpt-5.6-terra", want: "max"},
 		{name: "Luna 后缀保留 max", raw: "max", model: "gpt-5.6-luna-2026-07-09", want: "max"},
-		{name: "DeepSeek V4 保留 max", raw: "max", model: "deepseek-v4-pro", want: "max"},
-		{name: "DeepSeek Flash 保留 max", raw: "max", model: "deepseek-flash", want: "max"},
-		{name: "其他模型 clamp 到 high", raw: "max", model: "gpt-5.5", want: "high"},
-	}
+			{name: "DeepSeek V4 保留 max", raw: "max", model: "deepseek-v4-pro", want: "max"},
+			{name: "DeepSeek Flash 保留 max", raw: "max", model: "deepseek-flash", want: "max"},
+			{name: "Kimi K31 Pro 保留 max", raw: "max", model: "k3.1-pro", want: "max"},
+			{name: "Kimi K31 Highspeed 保留 max", raw: "max", model: "kimi/k3.1-pro-highspeed", want: "max"},
+			// 自定义分支把非 max 能力模型的 max 统一降到 high，而不是上游的 xhigh。
+			{name: "未知 K31 别名 clamp 到 high", raw: "max", model: "k3.1", want: "high"},
+			{name: "未知 K31 后缀 clamp 到 high", raw: "max", model: "k3.1-pro-preview", want: "high"},
+			{name: "其他模型 clamp 到 high", raw: "max", model: "gpt-5.5", want: "high"},
+		}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
