@@ -688,6 +688,11 @@ export default {
           'Only applies to OpenAI API Key. This account can use OpenAI WebSocket Mode only when enabled.',
         responsesWebsocketsV2PassthroughHint:
           'Automatic passthrough is currently enabled: it only affects HTTP passthrough and does not disable WS mode.',
+        upstreamProtocol: 'Upstream protocol',
+        upstreamProtocolDesc:
+          'The account stays OpenAI and remains in its current groups. Gemini converts Responses, Chat Completions, and /v1/messages into Gemini generateContent. base_url is the root and should not include /v1beta.',
+        upstreamProtocolOpenAI: 'OpenAI',
+        upstreamProtocolGemini: 'Gemini',
         responsesMode: 'Responses API support',
         responsesModeDesc:
           'Only applies to the OpenAI API Key text forwarding path. Auto follows probe results; force modes override probing.',

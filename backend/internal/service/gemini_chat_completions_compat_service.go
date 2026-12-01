@@ -492,8 +492,31 @@ func (s *GeminiMessagesCompatService) handleChatCompletionsNonStreamingResponseF
 	}
 
 	responseheaders.WriteFilteredHeaders(c.Writer.Header(), resp.Header, s.responseHeaderFilter)
+	if geminiWriteResponses(c) {
+		responsesResp, convErr := chatCompletionsResponseToResponses(chatResp, originalModel)
+		if convErr != nil {
+			return nil, s.writeChatCompletionsError(c, http.StatusBadGateway, "upstream_error", "Failed to parse upstream response")
+		}
+		c.JSON(http.StatusOK, responsesResp)
+		return usage, nil
+	}
 	c.JSON(http.StatusOK, chatResp)
 	return usage, nil
+}
+
+func chatCompletionsResponseToResponses(chatResp *apicompat.ChatCompletionsResponse, model string) (*apicompat.ResponsesResponse, error) {
+	if chatResp == nil {
+		return nil, errors.New("empty chat completions response")
+	}
+	raw, err := json.Marshal(chatResp)
+	if err != nil {
+		return nil, err
+	}
+	var parsed apicompat.ChatCompletionsResponse
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		return nil, err
+	}
+	return apicompat.ChatCompletionsResponseToResponses(&parsed, model, nil, nil, false, nil, false), nil
 }
 
 func geminiResponseToChatCompletions(
@@ -575,6 +598,20 @@ func (s *GeminiMessagesCompatService) handleChatCompletionsStreamingResponseFrom
 
 	emitAnthropicEvent := func(evt *apicompat.AnthropicStreamEvent) bool {
 		responsesEvents := apicompat.AnthropicEventToResponsesEvents(evt, anthState)
+		if geminiWriteResponses(c) {
+			for _, resEvt := range responsesEvents {
+				sse, err := apicompat.ResponsesEventToSSE(resEvt)
+				if err != nil {
+					return false
+				}
+				if _, err := io.WriteString(c.Writer, sse); err != nil {
+					clientDisconnect = true
+					return true
+				}
+			}
+			flusher.Flush()
+			return false
+		}
 		for _, resEvt := range responsesEvents {
 			chunks := apicompat.ResponsesEventToChatChunks(&resEvt, ccState)
 			for _, chunk := range chunks {

@@ -91,6 +91,9 @@ func (s *OpenAIGatewayService) ForwardAsAnthropic(
 		writeAnthropicError(c, http.StatusForbidden, "forbidden_error", CodexClientRestrictionMessage(restrictionResult))
 		return nil, errors.New("codex_cli_only restriction: request denied by global blacklist")
 	}
+	if account.UsesGeminiUpstream() {
+		return s.forwardMessagesViaGemini(ctx, c, account, body, defaultMappedModel)
+	}
 
 	// 上游协议统一由 resolveUpstreamProtocol 判定（按模型分流时带上游模型目录）。Anthropic 分流必须先于
 	// ShouldUseResponsesAPI：Anthropic 协议账号经 probe 落标

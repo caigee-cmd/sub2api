@@ -811,6 +811,11 @@ export default {
         apiKeyResponsesWebsocketsV2Desc:
           '仅对 OpenAI API Key 生效。开启后该账号才允许使用 OpenAI WebSocket Mode 协议。',
         responsesWebsocketsV2PassthroughHint: '当前已开启自动透传：仅影响 HTTP 透传链路，不影响 WS mode。',
+        upstreamProtocol: '上游协议',
+        upstreamProtocolDesc:
+          '账号仍是 OpenAI，继续留在现有分组。选 Gemini 后，Responses、Chat Completions 和 /v1/messages 都转成 Gemini generateContent。base_url 填根地址，不要带 /v1beta。',
+        upstreamProtocolOpenAI: 'OpenAI',
+        upstreamProtocolGemini: 'Gemini',
         responsesMode: 'Responses API 支持',
         responsesModeDesc:
           '仅对 OpenAI API Key 的文本转发链路生效。自动跟随探测结果，强制模式会覆盖自动探测。',

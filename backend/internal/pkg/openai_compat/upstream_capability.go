@@ -17,6 +17,8 @@
 //     pensieve/short-term/maxims/preserve-existing-runtime-behavior-when-replacing-logic-in-stateful-systems）
 package openai_compat
 
+import "strings"
+
 // AccountResponsesSupport 描述账号上游对 OpenAI Responses API 的有效支持状态。
 //
 // 仅用于 platform=openai + type=apikey 的账号；其他账号类型不应调用本包判定。
@@ -57,6 +59,17 @@ const ExtraKeyResponsesMode = "openai_responses_mode"
 // ExtraKeyResponsesSupported 是 accounts.extra JSON 中存储自动探测结果的键名。
 // 值类型为 bool：true=支持、false=不支持、键缺失=未探测。
 const ExtraKeyResponsesSupported = "openai_responses_supported"
+
+// ExtraKeyUpstreamProtocol 是 OpenAI API Key 账号的上游协议。
+// 缺省 openai：入站仍按 Responses / Chat Completions 转发。
+// gemini：账号平台不变，三条入站（Responses、Chat Completions、Messages）
+// 都转成 Gemini generateContent。
+const ExtraKeyUpstreamProtocol = "openai_upstream_protocol"
+
+const (
+	UpstreamProtocolOpenAI = "openai"
+	UpstreamProtocolGemini = "gemini"
+)
 
 // NormalizeResponsesSupportMode 归一化账号级 Responses API 路由覆盖模式。
 // 缺失或非法值按 auto 处理，以保持存量行为。
@@ -112,4 +125,14 @@ func ResolveResponsesSupport(extra map[string]any) AccountResponsesSupport {
 // （详见 internal/service/openai_gateway_chat_completions_raw.go）。
 func ShouldUseResponsesAPI(extra map[string]any) bool {
 	return ResolveResponsesSupport(extra) != ResponsesSupportNo
+}
+
+// UsesGeminiUpstream 报告 OpenAI API Key 账号是否把上游协议设成 Gemini。
+// 缺省、空值和非法值都保持 OpenAI 上游。
+func UsesGeminiUpstream(extra map[string]any) bool {
+	if extra == nil {
+		return false
+	}
+	raw, _ := extra[ExtraKeyUpstreamProtocol].(string)
+	return strings.EqualFold(strings.TrimSpace(raw), UpstreamProtocolGemini)
 }
