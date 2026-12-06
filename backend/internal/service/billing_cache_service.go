@@ -114,6 +114,8 @@ type BillingCacheService struct {
 	cfg                   *config.Config
 	circuitBreaker        *billingCircuitBreaker
 	userPlatformQuotaRepo UserPlatformQuotaRepository
+	// modelDailyUsage 分组级每日模型限额的计数器；nil 时限额检查与累加为空操作。
+	modelDailyUsage ModelDailyUsageCache
 
 	cacheWriteChan     chan cacheWriteTask
 	cacheWriteWg       sync.WaitGroup

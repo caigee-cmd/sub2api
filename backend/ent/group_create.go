@@ -898,6 +898,12 @@ func (_c *GroupCreate) SetReasoningEffortMappings(v []domain.ReasoningEffortMapp
 	return _c
 }
 
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (_c *GroupCreate) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupCreate {
+	_c.mutation.SetModelDailyLimits(v)
+	return _c
+}
+
 // SetProfitControlEnabled sets the "profit_control_enabled" field.
 func (_c *GroupCreate) SetProfitControlEnabled(v bool) *GroupCreate {
 	_c.mutation.SetProfitControlEnabled(v)
@@ -1245,6 +1251,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultReasoningEffortMappings
 		_c.mutation.SetReasoningEffortMappings(v)
 	}
+	if _, ok := _c.mutation.ModelDailyLimits(); !ok {
+		v := group.DefaultModelDailyLimits
+		_c.mutation.SetModelDailyLimits(v)
+	}
 	if _, ok := _c.mutation.ProfitControlEnabled(); !ok {
 		v := group.DefaultProfitControlEnabled
 		_c.mutation.SetProfitControlEnabled(v)
@@ -1463,6 +1473,9 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.ReasoningEffortMappings(); !ok {
 		return &ValidationError{Name: "reasoning_effort_mappings", err: errors.New(`ent: missing required field "Group.reasoning_effort_mappings"`)}
+	}
+	if _, ok := _c.mutation.ModelDailyLimits(); !ok {
+		return &ValidationError{Name: "model_daily_limits", err: errors.New(`ent: missing required field "Group.model_daily_limits"`)}
 	}
 	if _, ok := _c.mutation.ProfitControlEnabled(); !ok {
 		return &ValidationError{Name: "profit_control_enabled", err: errors.New(`ent: missing required field "Group.profit_control_enabled"`)}
@@ -1763,6 +1776,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ReasoningEffortMappings(); ok {
 		_spec.SetField(group.FieldReasoningEffortMappings, field.TypeJSON, value)
 		_node.ReasoningEffortMappings = value
+	}
+	if value, ok := _c.mutation.ModelDailyLimits(); ok {
+		_spec.SetField(group.FieldModelDailyLimits, field.TypeJSON, value)
+		_node.ModelDailyLimits = value
 	}
 	if value, ok := _c.mutation.ProfitControlEnabled(); ok {
 		_spec.SetField(group.FieldProfitControlEnabled, field.TypeBool, value)
@@ -2973,6 +2990,18 @@ func (u *GroupUpsert) SetReasoningEffortMappings(v []domain.ReasoningEffortMappi
 // UpdateReasoningEffortMappings sets the "reasoning_effort_mappings" field to the value that was provided on create.
 func (u *GroupUpsert) UpdateReasoningEffortMappings() *GroupUpsert {
 	u.SetExcluded(group.FieldReasoningEffortMappings)
+	return u
+}
+
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (u *GroupUpsert) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpsert {
+	u.Set(group.FieldModelDailyLimits, v)
+	return u
+}
+
+// UpdateModelDailyLimits sets the "model_daily_limits" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateModelDailyLimits() *GroupUpsert {
+	u.SetExcluded(group.FieldModelDailyLimits)
 	return u
 }
 
@@ -4287,6 +4316,20 @@ func (u *GroupUpsertOne) SetReasoningEffortMappings(v []domain.ReasoningEffortMa
 func (u *GroupUpsertOne) UpdateReasoningEffortMappings() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateReasoningEffortMappings()
+	})
+}
+
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (u *GroupUpsertOne) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetModelDailyLimits(v)
+	})
+}
+
+// UpdateModelDailyLimits sets the "model_daily_limits" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateModelDailyLimits() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateModelDailyLimits()
 	})
 }
 
@@ -5775,6 +5818,20 @@ func (u *GroupUpsertBulk) SetReasoningEffortMappings(v []domain.ReasoningEffortM
 func (u *GroupUpsertBulk) UpdateReasoningEffortMappings() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateReasoningEffortMappings()
+	})
+}
+
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (u *GroupUpsertBulk) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetModelDailyLimits(v)
+	})
+}
+
+// UpdateModelDailyLimits sets the "model_daily_limits" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateModelDailyLimits() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateModelDailyLimits()
 	})
 }
 

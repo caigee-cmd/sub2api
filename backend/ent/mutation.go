@@ -22282,6 +22282,8 @@ type GroupMutation struct {
 	max_reasoning_effort_over_limit         *string
 	reasoning_effort_mappings               *[]domain.ReasoningEffortMapping
 	appendreasoning_effort_mappings         []domain.ReasoningEffortMapping
+	model_daily_limits                      *[]domain.GroupModelDailyLimit
+	appendmodel_daily_limits                []domain.GroupModelDailyLimit
 	profit_control_enabled                  *bool
 	profit_min_margin                       *float64
 	addprofit_min_margin                    *float64
@@ -25633,6 +25635,57 @@ func (m *GroupMutation) ResetReasoningEffortMappings() {
 	m.appendreasoning_effort_mappings = nil
 }
 
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (m *GroupMutation) SetModelDailyLimits(dmdl []domain.GroupModelDailyLimit) {
+	m.model_daily_limits = &dmdl
+	m.appendmodel_daily_limits = nil
+}
+
+// ModelDailyLimits returns the value of the "model_daily_limits" field in the mutation.
+func (m *GroupMutation) ModelDailyLimits() (r []domain.GroupModelDailyLimit, exists bool) {
+	v := m.model_daily_limits
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModelDailyLimits returns the old "model_daily_limits" field's value of the Group entity.
+// If the Group object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *GroupMutation) OldModelDailyLimits(ctx context.Context) (v []domain.GroupModelDailyLimit, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModelDailyLimits is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModelDailyLimits requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModelDailyLimits: %w", err)
+	}
+	return oldValue.ModelDailyLimits, nil
+}
+
+// AppendModelDailyLimits adds dmdl to the "model_daily_limits" field.
+func (m *GroupMutation) AppendModelDailyLimits(dmdl []domain.GroupModelDailyLimit) {
+	m.appendmodel_daily_limits = append(m.appendmodel_daily_limits, dmdl...)
+}
+
+// AppendedModelDailyLimits returns the list of values that were appended to the "model_daily_limits" field in this mutation.
+func (m *GroupMutation) AppendedModelDailyLimits() ([]domain.GroupModelDailyLimit, bool) {
+	if len(m.appendmodel_daily_limits) == 0 {
+		return nil, false
+	}
+	return m.appendmodel_daily_limits, true
+}
+
+// ResetModelDailyLimits resets all changes to the "model_daily_limits" field.
+func (m *GroupMutation) ResetModelDailyLimits() {
+	m.model_daily_limits = nil
+	m.appendmodel_daily_limits = nil
+}
+
 // SetProfitControlEnabled sets the "profit_control_enabled" field.
 func (m *GroupMutation) SetProfitControlEnabled(b bool) {
 	m.profit_control_enabled = &b
@@ -26139,7 +26192,7 @@ func (m *GroupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *GroupMutation) Fields() []string {
-	fields := make([]string, 0, 69)
+	fields := make([]string, 0, 70)
 	if m.created_at != nil {
 		fields = append(fields, group.FieldCreatedAt)
 	}
@@ -26338,6 +26391,9 @@ func (m *GroupMutation) Fields() []string {
 	if m.reasoning_effort_mappings != nil {
 		fields = append(fields, group.FieldReasoningEffortMappings)
 	}
+	if m.model_daily_limits != nil {
+		fields = append(fields, group.FieldModelDailyLimits)
+	}
 	if m.profit_control_enabled != nil {
 		fields = append(fields, group.FieldProfitControlEnabled)
 	}
@@ -26487,6 +26543,8 @@ func (m *GroupMutation) Field(name string) (ent.Value, bool) {
 		return m.MaxReasoningEffortOverLimit()
 	case group.FieldReasoningEffortMappings:
 		return m.ReasoningEffortMappings()
+	case group.FieldModelDailyLimits:
+		return m.ModelDailyLimits()
 	case group.FieldProfitControlEnabled:
 		return m.ProfitControlEnabled()
 	case group.FieldProfitMinMargin:
@@ -26634,6 +26692,8 @@ func (m *GroupMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldMaxReasoningEffortOverLimit(ctx)
 	case group.FieldReasoningEffortMappings:
 		return m.OldReasoningEffortMappings(ctx)
+	case group.FieldModelDailyLimits:
+		return m.OldModelDailyLimits(ctx)
 	case group.FieldProfitControlEnabled:
 		return m.OldProfitControlEnabled(ctx)
 	case group.FieldProfitMinMargin:
@@ -27110,6 +27170,13 @@ func (m *GroupMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetReasoningEffortMappings(v)
+		return nil
+	case group.FieldModelDailyLimits:
+		v, ok := value.([]domain.GroupModelDailyLimit)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModelDailyLimits(v)
 		return nil
 	case group.FieldProfitControlEnabled:
 		v, ok := value.(bool)
@@ -27840,6 +27907,9 @@ func (m *GroupMutation) ResetField(name string) error {
 		return nil
 	case group.FieldReasoningEffortMappings:
 		m.ResetReasoningEffortMappings()
+		return nil
+	case group.FieldModelDailyLimits:
+		m.ResetModelDailyLimits()
 		return nil
 	case group.FieldProfitControlEnabled:
 		m.ResetProfitControlEnabled()

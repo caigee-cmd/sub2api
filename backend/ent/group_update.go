@@ -1196,6 +1196,18 @@ func (_u *GroupUpdate) AppendReasoningEffortMappings(v []domain.ReasoningEffortM
 	return _u
 }
 
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (_u *GroupUpdate) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpdate {
+	_u.mutation.SetModelDailyLimits(v)
+	return _u
+}
+
+// AppendModelDailyLimits appends value to the "model_daily_limits" field.
+func (_u *GroupUpdate) AppendModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpdate {
+	_u.mutation.AppendModelDailyLimits(v)
+	return _u
+}
+
 // SetProfitControlEnabled sets the "profit_control_enabled" field.
 func (_u *GroupUpdate) SetProfitControlEnabled(v bool) *GroupUpdate {
 	_u.mutation.SetProfitControlEnabled(v)
@@ -1943,6 +1955,14 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.AppendedReasoningEffortMappings(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, group.FieldReasoningEffortMappings, value)
+		})
+	}
+	if value, ok := _u.mutation.ModelDailyLimits(); ok {
+		_spec.SetField(group.FieldModelDailyLimits, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedModelDailyLimits(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldModelDailyLimits, value)
 		})
 	}
 	if value, ok := _u.mutation.ProfitControlEnabled(); ok {
@@ -3433,6 +3453,18 @@ func (_u *GroupUpdateOne) AppendReasoningEffortMappings(v []domain.ReasoningEffo
 	return _u
 }
 
+// SetModelDailyLimits sets the "model_daily_limits" field.
+func (_u *GroupUpdateOne) SetModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpdateOne {
+	_u.mutation.SetModelDailyLimits(v)
+	return _u
+}
+
+// AppendModelDailyLimits appends value to the "model_daily_limits" field.
+func (_u *GroupUpdateOne) AppendModelDailyLimits(v []domain.GroupModelDailyLimit) *GroupUpdateOne {
+	_u.mutation.AppendModelDailyLimits(v)
+	return _u
+}
+
 // SetProfitControlEnabled sets the "profit_control_enabled" field.
 func (_u *GroupUpdateOne) SetProfitControlEnabled(v bool) *GroupUpdateOne {
 	_u.mutation.SetProfitControlEnabled(v)
@@ -4210,6 +4242,14 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	if value, ok := _u.mutation.AppendedReasoningEffortMappings(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
 			sqljson.Append(u, group.FieldReasoningEffortMappings, value)
+		})
+	}
+	if value, ok := _u.mutation.ModelDailyLimits(); ok {
+		_spec.SetField(group.FieldModelDailyLimits, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedModelDailyLimits(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, group.FieldModelDailyLimits, value)
 		})
 	}
 	if value, ok := _u.mutation.ProfitControlEnabled(); ok {

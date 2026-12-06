@@ -118,6 +118,10 @@ type Group struct {
 	// 一旦设置即接管该分组用户的限流（覆盖用户级 rpm_limit），可被 user-group rpm_override 进一步覆盖。
 	RPMLimit int
 
+	// ModelDailyLimits 分组级「每用户每日模型限额」规则；为空表示不限制。
+	// 按客户端请求的公开模型名匹配，与 ModelAllowlist 同口径。
+	ModelDailyLimits []GroupModelDailyLimit
+
 	// MaxReasoningEffort limits the effective Anthropic/OpenAI reasoning effort.
 	// Empty means unlimited; supported values are minimal/low/medium/high/xhigh/max.
 	MaxReasoningEffort string

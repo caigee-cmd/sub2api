@@ -367,6 +367,7 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 		// The legacy path is only a fallback for standard billing. Simple mode
 		// must retain request-id deduplication and never bill other balances.
 		postUsageBilling(ctx, p, deps)
+		recordModelDailyUsageAfterBilling(ctx, p, deps, usageLog)
 		return true, nil
 	}
 
@@ -393,6 +394,7 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 	}
 
 	finalizePostUsageBilling(billingCtx, p, deps, result)
+	recordModelDailyUsageAfterBilling(billingCtx, p, deps, usageLog)
 	return true, nil
 }
 

@@ -301,6 +301,13 @@ func (Group) Fields() []ent.Field {
 			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
 			Comment("OpenAI reasoning effort 自定义映射；可按模型精确名、前缀或后缀限定，先映射再应用上限"),
 
+		// 分组级每用户每日模型限额：按客户端请求的公开模型名（可含 * 通配）限制
+		// 单个用户在本分组内每个自然日的请求数 / token 数。空数组表示不限制。
+		field.JSON("model_daily_limits", []domain.GroupModelDailyLimit{}).
+			Default([]domain.GroupModelDailyLimit{}).
+			SchemaType(map[string]string{dialect.Postgres: "jsonb"}).
+			Comment("分组每用户每日模型限额规则：[{model, requests, tokens, message}]，空数组表示不限制"),
+
 		// 分组利润控制（migration 192/193）：openai/anthropic/gemini/grok/antigravity
 		// 的 token 分组可启用，composite 分组不能直接启用。
 		field.Bool("profit_control_enabled").

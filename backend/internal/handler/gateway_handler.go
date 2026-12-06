@@ -2716,3 +2716,11 @@ func (h *GatewayHandler) getUserMsgQueueMode(account *service.Account, parsed *s
 	}
 	return mode
 }
+
+// BillingCache 返回计费缓存服务，供路由层挂载分组每日模型限额中间件。nil 接收者返回 nil。
+func (h *GatewayHandler) BillingCache() *service.BillingCacheService {
+	if h == nil {
+		return nil
+	}
+	return h.billingCacheService
+}
