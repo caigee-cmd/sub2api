@@ -671,6 +671,7 @@ export interface AdminGroup extends Group {
   default_mapped_model?: string
   messages_dispatch_model_config?: OpenAIMessagesDispatchModelConfig
   model_allowlist?: ModelAllowlist
+  model_daily_limits?: ModelDailyLimit[]
   codex_models_manifest_config?: CodexModelsManifestConfig
 
   // 分组排序
@@ -680,6 +681,14 @@ export interface AdminGroup extends Group {
 export interface ModelAllowlist {
   enabled: boolean
   models: string[]
+}
+
+// 分组级每用户每日模型限额规则；requests/tokens 缺省或 0 表示该维度不限
+export interface ModelDailyLimit {
+  model: string
+  requests?: number
+  tokens?: number
+  message?: string
 }
 
 // 固定账号获取 Codex Model Manifest 配置（仅 openai 分组）
@@ -857,6 +866,7 @@ export interface CreateGroupRequest {
   mcp_xml_inject?: boolean
   supported_model_scopes?: string[]
   model_allowlist?: ModelAllowlist
+  model_daily_limits?: ModelDailyLimit[]
   codex_models_manifest_config?: CodexModelsManifestConfig
   allow_messages_dispatch?: boolean
   allow_live?: boolean
@@ -926,6 +936,7 @@ export interface UpdateGroupRequest {
   mcp_xml_inject?: boolean
   supported_model_scopes?: string[]
   model_allowlist?: ModelAllowlist
+  model_daily_limits?: ModelDailyLimit[]
   codex_models_manifest_config?: CodexModelsManifestConfig
   allow_messages_dispatch?: boolean
   allow_live?: boolean

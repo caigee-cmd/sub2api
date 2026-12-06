@@ -1164,6 +1164,28 @@ export default {
           duplicate: '该条目已存在'
         }
       },
+      modelDailyLimits: {
+        title: '每日模型限额',
+        hint: '限制每个用户在本分组内每天对某个模型的用量，次日 0 点重置。按客户端请求的模型名匹配，支持 * 通配，精确条目优先于通配。token 统计 input + output + cache creation，不含 cache read。免费模型和订阅用户同样生效。某一维度留空表示不限。',
+        add: '添加规则',
+        remove: '删除规则',
+        empty: '尚未配置每日限额',
+        model: '模型',
+        modelPlaceholder: '如 hy4-preview 或 claude-opus-*',
+        requests: '每日请求数',
+        tokens: '每日 token 数',
+        noLimit: '不限',
+        message: '补充提示（可选）',
+        messagePlaceholder: '追加在用户看到的报错后面，如：升级套餐可获得更多额度',
+        errors: {
+          modelRequired: '每条每日限额规则都需要填写模型',
+          modelDuplicate: '每日限额规则的模型不能重复',
+          limitRequired: '每条规则至少设置请求数或 token 数限额',
+          limitNegative: '限额必须是非负整数',
+          messageTooLong: '补充提示不能超过 200 个字符',
+          tooMany: '每日限额规则最多 64 条'
+        }
+      },
       codexModelsManifest: {
         title: '固定账号获取模型列表',
         hint: '开启后，普通模型列表与 Codex Model Manifest 均优先从选定账号获取并合并，再应用账号映射和分组列表过滤；限流/过载中的选定账号仍会被使用。',

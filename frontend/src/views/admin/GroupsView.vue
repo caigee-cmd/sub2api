@@ -866,6 +866,12 @@
           </div>
         </div>
 
+        <ModelDailyLimitsField
+          :rows="createModelDailyLimitRows"
+          @add="addModelDailyLimitRow(createModelDailyLimitRows)"
+          @remove="(index: number) => createModelDailyLimitRows.splice(index, 1)"
+        />
+
         <!-- 图片生成计费配置 -->
         <div
           v-if="supportsImagePricingPlatform(createForm.platform)"
@@ -2461,6 +2467,12 @@
             </div>
           </div>
         </div>
+
+        <ModelDailyLimitsField
+          :rows="editModelDailyLimitRows"
+          @add="addModelDailyLimitRow(editModelDailyLimitRows)"
+          @remove="(index: number) => editModelDailyLimitRows.splice(index, 1)"
+        />
 
         <!-- 图片生成计费配置 -->
         <div
@@ -4219,6 +4231,7 @@ import GroupRPMOverridesModal from "@/components/admin/group/GroupRPMOverridesMo
 import GroupCapacityBadge from "@/components/common/GroupCapacityBadge.vue";
 import ReasoningEffortPolicyFields from "@/components/admin/group/ReasoningEffortPolicyFields.vue";
 import CodexManifestAccountsField from "@/components/admin/group/CodexManifestAccountsField.vue";
+import ModelDailyLimitsField from "@/components/admin/group/ModelDailyLimitsField.vue";
 import PricingEntryCard from "@/components/admin/channel/PricingEntryCard.vue";
 import type { PricingFormEntry } from "@/components/admin/channel/types";
 import {
@@ -4258,6 +4271,14 @@ import {
   selectAllModelAllowlistItems,
   setModelAllowlistCandidates,
 } from "./groupModelAllowlist";
+import {
+  MODEL_DAILY_LIMIT_MAX_RULES,
+  buildModelDailyLimitsConfig,
+  createModelDailyLimitRow,
+  modelDailyLimitRowsFromConfig,
+  validateModelDailyLimitRows,
+  type ModelDailyLimitRow,
+} from "./groupModelDailyLimits";
 import { createModelAllowlistCandidatesTracker } from "./modelAllowlistCandidates";
 import { normalizeSupportedModelScopesForPlatform } from "./groupsSupportedModelScopes";
 import {
@@ -4801,6 +4822,19 @@ const createModelAllowlistState = reactive(createInitialModelAllowlistState());
 const editModelAllowlistState = reactive(createInitialModelAllowlistState());
 const createModelAllowlistLoading = ref(false);
 const editModelAllowlistLoading = ref(false);
+const createModelDailyLimitRows = reactive<ModelDailyLimitRow[]>([]);
+const editModelDailyLimitRows = reactive<ModelDailyLimitRow[]>([]);
+// 原地替换行内容，保持父子组件共享同一个 reactive 数组。
+const resetModelDailyLimitRows = (
+  rows: ModelDailyLimitRow[],
+  config?: Parameters<typeof modelDailyLimitRowsFromConfig>[0],
+) => {
+  rows.splice(0, rows.length, ...modelDailyLimitRowsFromConfig(config));
+};
+const addModelDailyLimitRow = (rows: ModelDailyLimitRow[]) => {
+  if (rows.length >= MODEL_DAILY_LIMIT_MAX_RULES) return;
+  rows.push(createModelDailyLimitRow());
+};
 type ReasoningEffortPolicyFieldsExpose = {
   validate: () => boolean;
   resetValidation: () => void;
@@ -5762,6 +5796,7 @@ const closeCreateModal = () => {
   createForm.reasoning_effort_mappings = [];
   createReasoningEffortPolicyRef.value?.resetValidation();
   resetModelAllowlistState(createModelAllowlistState);
+  resetModelDailyLimitRows(createModelDailyLimitRows);
   createModelRoutingRules.value = [];
 };
 
@@ -5842,6 +5877,11 @@ const handleCreateGroup = async () => {
     appStore.showError(t("admin.groups.modelAllowlist.emptySelectionError"));
     return;
   }
+  const createDailyLimitError = validateModelDailyLimitRows(createModelDailyLimitRows);
+  if (createDailyLimitError) {
+    appStore.showError(t(`admin.groups.modelDailyLimits.errors.${createDailyLimitError}`));
+    return;
+  }
   submitting.value = true;
   try {
     const {
@@ -5886,6 +5926,7 @@ const handleCreateGroup = async () => {
         createModelRoutingRules.value,
       ),
       model_allowlist: buildModelAllowlistConfig(createModelAllowlistState),
+      model_daily_limits: buildModelDailyLimitsConfig(createModelDailyLimitRows),
       // 创建时固定账号 manifest 固定发送关闭状态（后端创建路径禁止开启）
       codex_models_manifest_config: createCodexManifestDefaults(),
       supported_model_scopes: normalizeSupportedModelScopesForPlatform(
@@ -6089,6 +6130,7 @@ const handleEdit = async (group: AdminGroup) => {
     group.platform,
   );
   resetModelAllowlistState(editModelAllowlistState, group.model_allowlist);
+  resetModelDailyLimitRows(editModelDailyLimitRows, group.model_daily_limits);
   // 固定账号 manifest 配置：回显配置并异步解析已存账号名称（失败显示 #<id>）
   const savedCodexManifestConfig =
     group.codex_models_manifest_config ?? createCodexManifestDefaults();
@@ -6158,6 +6200,7 @@ const closeEditModal = () => {
   resetMessagesDispatchFormState(editForm);
   editForm.allow_live = false;
   resetModelAllowlistState(editModelAllowlistState);
+  resetModelDailyLimitRows(editModelDailyLimitRows);
   editCodexManifestConfig.value = createCodexManifestDefaults();
   editCodexManifestAccountNames.value = {};
   editCodexManifestRef.value?.resetValidation?.();
@@ -6186,6 +6229,11 @@ const handleUpdateGroup = async () => {
     editModelAllowlistSelectedCount.value === 0
   ) {
     appStore.showError(t("admin.groups.modelAllowlist.emptySelectionError"));
+    return;
+  }
+  const editDailyLimitError = validateModelDailyLimitRows(editModelDailyLimitRows);
+  if (editDailyLimitError) {
+    appStore.showError(t(`admin.groups.modelDailyLimits.errors.${editDailyLimitError}`));
     return;
   }
   // 固定账号 manifest：开启后至少一个账号，前端阻止提交并提示。
@@ -6242,6 +6290,7 @@ const handleUpdateGroup = async () => {
         editModelRoutingRules.value,
       ),
       model_allowlist: buildModelAllowlistConfig(editModelAllowlistState),
+      model_daily_limits: buildModelDailyLimitsConfig(editModelDailyLimitRows),
       // 非 openai 平台提交关闭状态，与后端归一化一致
       codex_models_manifest_config:
         editForm.platform === "openai"

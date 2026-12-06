@@ -1167,6 +1167,28 @@ export default {
           duplicate: 'This entry already exists'
         }
       },
+      modelDailyLimits: {
+        title: 'Daily Model Limits',
+        hint: 'Caps how much each user can use a model in this group per day (resets at midnight). Models are matched by the name the client sends and support * wildcards; an exact entry wins over a wildcard. Tokens count input + output + cache creation, not cache reads. Applies to free models and subscriptions too. Leave a field empty for no limit on that dimension.',
+        add: 'Add rule',
+        remove: 'Remove rule',
+        empty: 'No daily limits configured',
+        model: 'Model',
+        modelPlaceholder: 'e.g. hy4-preview or claude-opus-*',
+        requests: 'Requests per day',
+        tokens: 'Tokens per day',
+        noLimit: 'No limit',
+        message: 'Extra message (optional)',
+        messagePlaceholder: 'Appended to the error shown to users, e.g. Upgrade your plan for more quota',
+        errors: {
+          modelRequired: 'Every daily limit rule needs a model',
+          modelDuplicate: 'Daily limit rules cannot repeat the same model',
+          limitRequired: 'Set a requests or tokens limit for every rule',
+          limitNegative: 'Limits must be non-negative whole numbers',
+          messageTooLong: 'The extra message cannot exceed 200 characters',
+          tooMany: 'At most 64 daily limit rules are allowed'
+        }
+      },
       codexModelsManifest: {
         title: 'Pinned Accounts for Model Lists',
         hint: 'When enabled, ordinary model lists and Codex Model Manifest are discovered from the pinned accounts first, then merged and filtered using account mappings and the group model list. Rate-limited or overloaded pinned accounts are still used.',
