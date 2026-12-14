@@ -16,11 +16,17 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-func TestAstraForwardPreservesMaxInPayloadAndUsage(t *testing.T) {
-	for _, requestedModel := range []string{"gpt-6-astra", "astra-public"} {
+func TestForwardPreservesMaxInPayloadAndUsage(t *testing.T) {
+	for _, tc := range []struct{ requested, upstream string }{
+		{"gpt-6-astra", "gpt-6-astra"},
+		{"astra-public", "gpt-6-astra"},
+		{"gpt-6.3-astra", "gpt-6.3-astra"},
+		{"public", "future-model"},
+	} {
+		requestedModel := tc.requested
 		for _, stream := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/stream=%t", requestedModel, stream), func(t *testing.T) {
-				response := `{"id":"resp_astra","model":"gpt-6-astra","status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":1,"output_tokens":2}}`
+				response := fmt.Sprintf(`{"id":"resp_astra","model":%q,"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"ok"}]}],"usage":{"input_tokens":1,"output_tokens":2}}`, tc.upstream)
 				contentType := "application/json"
 				if stream {
 					response = "data: {\"type\":\"response.completed\",\"response\":" + response + "}\n\ndata: [DONE]\n\n"
@@ -29,7 +35,7 @@ func TestAstraForwardPreservesMaxInPayloadAndUsage(t *testing.T) {
 				upstream := &httpUpstreamRecorder{resp: &http.Response{StatusCode: http.StatusOK,
 					Header: http.Header{"Content-Type": []string{contentType}}, Body: io.NopCloser(strings.NewReader(response))}}
 				svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream}
-				account := rawGPT56ResponsesAPIKeyAccount(requestedModel, "gpt-6-astra")
+				account := rawGPT56ResponsesAPIKeyAccount(requestedModel, tc.upstream)
 				body, err := json.Marshal(map[string]any{"model": requestedModel, "stream": stream, "input": "hello", "reasoning": map[string]string{"effort": "max"}})
 				require.NoError(t, err)
 				c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -38,7 +44,7 @@ func TestAstraForwardPreservesMaxInPayloadAndUsage(t *testing.T) {
 				result, err := svc.Forward(context.Background(), c, account, body)
 				require.NoError(t, err)
 				require.NotNil(t, result)
-				require.Equal(t, "gpt-6-astra", gjson.GetBytes(upstream.lastBody, "model").String())
+				require.Equal(t, tc.upstream, gjson.GetBytes(upstream.lastBody, "model").String())
 				require.Equal(t, "max", gjson.GetBytes(upstream.lastBody, "reasoning.effort").String())
 				require.NotNil(t, result.ReasoningEffort)
 				require.Equal(t, "max", *result.ReasoningEffort)
@@ -68,15 +74,22 @@ func TestNormalizeOpenAIReasoningEffortForMaxCapableModels(t *testing.T) {
 		{name: "Sol 保留 max", raw: "max", model: "gpt-5.6-sol", want: "max"},
 		{name: "Terra 保留 max", raw: "max", model: "openai/gpt-5.6-terra", want: "max"},
 		{name: "Luna 后缀保留 max", raw: "max", model: "gpt-5.6-luna-2026-07-09", want: "max"},
-			{name: "DeepSeek V4 保留 max", raw: "max", model: "deepseek-v4-pro", want: "max"},
-			{name: "DeepSeek Flash 保留 max", raw: "max", model: "deepseek-flash", want: "max"},
-			{name: "Kimi K31 Pro 保留 max", raw: "max", model: "k3.1-pro", want: "max"},
-			{name: "Kimi K31 Highspeed 保留 max", raw: "max", model: "kimi/k3.1-pro-highspeed", want: "max"},
-			// 自定义分支把非 max 能力模型的 max 统一降到 high，而不是上游的 xhigh。
-			{name: "未知 K31 别名 clamp 到 high", raw: "max", model: "k3.1", want: "high"},
-			{name: "未知 K31 后缀 clamp 到 high", raw: "max", model: "k3.1-pro-preview", want: "high"},
-			{name: "其他模型 clamp 到 high", raw: "max", model: "gpt-5.5", want: "high"},
-		}
+		{name: "DeepSeek V4 保留 max", raw: "max", model: "deepseek-v4-pro", want: "max"},
+		{name: "DeepSeek Flash 保留 max", raw: "max", model: "deepseek-flash", want: "max"},
+		{name: "Kimi K31 Pro 保留 max", raw: "max", model: "k3.1-pro", want: "max"},
+		{name: "Kimi K31 Highspeed 保留 max", raw: "max", model: "kimi/k3.1-pro-highspeed", want: "max"},
+		// 自定义分支把没有独立 max 档位的模型统一降到 high，而不是上游的 xhigh。
+		{name: "未知 K31 别名 clamp 到 high", raw: "max", model: "k3.1", want: "high"},
+		{name: "未知 K31 后缀 clamp 到 high", raw: "max", model: "k3.1-pro-preview", want: "high"},
+		{name: "未来模型 clamp 到 high", raw: " MAX ", model: "provider/gpt-7-next", want: "high"},
+		{name: "缺少模型信息 clamp 到 high", raw: "max", model: "", want: "high"},
+		{name: "相似版本 clamp 到 high", raw: "max", model: "gpt-5.50", want: "high"},
+		{name: "第三方名称 clamp 到 high", raw: "max", model: "custom-gpt-5.4", want: "high"},
+		{name: "未知变体 clamp 到 high", raw: "max", model: "gpt-5.4-custom", want: "high"},
+		{name: "旧版日期快照 clamp 到 high", raw: "max", model: "openai/gpt-5.4-2026-03-05", want: "high"},
+		{name: "旧版变体 clamp 到 high", raw: "max", model: "openai/GPT-5.3-CODEX-max", want: "high"},
+		{name: "旧 GPT 模型 clamp 到 high", raw: "max", model: "gpt-5.5", want: "high"},
+	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

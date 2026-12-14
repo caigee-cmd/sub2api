@@ -210,11 +210,11 @@ func TestDuplicateAccountDoesNotCopyCodexFingerprintSeed(t *testing.T) {
 
 	duplicate, err := svc.DuplicateAccount(ctx, source.ID, "admin:1", "")
 
-		require.NoError(t, err)
-		require.NotEqual(t, source.ID, duplicate.ID)
-		require.NotEqual(t, testCodexFingerprintSeed, requireValidCodexFingerprintSeed(t, duplicate.Extra))
-		require.Equal(t, "session", duplicate.Extra[codexFingerprintModeExtraKey])
-	}
+	require.NoError(t, err)
+	require.NotEqual(t, source.ID, duplicate.ID)
+	require.NotEqual(t, testCodexFingerprintSeed, requireValidCodexFingerprintSeed(t, duplicate.Extra))
+	require.Equal(t, "session", duplicate.Extra[codexFingerprintModeExtraKey])
+}
 
 func TestDuplicateCreatePathMintsFreshSeedWhenEligible(t *testing.T) {
 	extra, err := duplicateAccountExtra(map[string]any{
@@ -238,7 +238,7 @@ func TestDuplicateCreatePathMintsFreshSeedWhenEligible(t *testing.T) {
 func TestAccountServiceCreateAndUpdateCodexSeedLifecycle(t *testing.T) {
 	ctx := context.Background()
 	repo := &upstreamBillingProbeAccountRepo{accounts: make(map[int64]*Account)}
-	svc := NewAccountService(repo, nil)
+	svc := NewAccountService(repo, nil, nil)
 
 	created, err := svc.Create(ctx, CreateAccountRequest{
 		Name:     "legacy-create",
