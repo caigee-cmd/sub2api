@@ -266,6 +266,14 @@ func TestForwardAsAnthropic_PreservesMaxForFinalGPT56ResponsesModel(t *testing.T
 			wantEffort:    "max",
 		},
 		{
+			name:       "未登记的上游模型仍把 max 降到 high",
+			account:    rawGPT56ResponsesAPIKeyAccount("public", "future-model"),
+			model:      "public",
+			effort:     "max",
+			wantModel:  "future-model",
+			wantEffort: "high",
+		},
+		{
 			name:       "old model still maps max to high",
 			account:    rawGPT56ResponsesAPIKeyAccount("gpt-5.5", "gpt-5.5"),
 			model:      "gpt-5.5",
