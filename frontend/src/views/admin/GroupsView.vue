@@ -1591,6 +1591,28 @@
           </p>
         </div>
 
+        <!-- OpenAI 分组 Gemini 原生 API（/v1beta）开关 -->
+        <div
+          v-if="createForm.platform === 'openai'"
+          class="border-t border-gray-200 dark:border-dark-400 pt-4 mt-4"
+        >
+          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            {{ t("admin.groups.openaiGeminiNative.title") }}
+          </h4>
+          <div class="flex items-center justify-between">
+            <label class="text-sm text-gray-600 dark:text-gray-400">{{
+              t("admin.groups.openaiGeminiNative.allow")
+            }}</label>
+            <Toggle
+              data-testid="create-allow-gemini-native"
+              v-model="createForm.allow_gemini_native"
+            />
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {{ t("admin.groups.openaiGeminiNative.hint") }}
+          </p>
+        </div>
+
         <!-- OpenAI Messages 调度配置（OpenAI 与 Composite 平台） -->
         <div
           v-if="supportsMessagesDispatchPlatform(createForm.platform)"
@@ -3200,6 +3222,28 @@
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
             {{ t("admin.groups.openaiLive.hint") }}
+          </p>
+        </div>
+
+        <!-- OpenAI 分组 Gemini 原生 API（/v1beta）开关 -->
+        <div
+          v-if="editForm.platform === 'openai'"
+          class="border-t border-gray-200 dark:border-dark-400 pt-4 mt-4"
+        >
+          <h4 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
+            {{ t("admin.groups.openaiGeminiNative.title") }}
+          </h4>
+          <div class="flex items-center justify-between">
+            <label class="text-sm text-gray-600 dark:text-gray-400">{{
+              t("admin.groups.openaiGeminiNative.allow")
+            }}</label>
+            <Toggle
+              data-testid="edit-allow-gemini-native"
+              v-model="editForm.allow_gemini_native"
+            />
+          </div>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            {{ t("admin.groups.openaiGeminiNative.hint") }}
           </p>
         </div>
 
@@ -4963,6 +5007,7 @@ const createForm = reactive({
   // OpenAI Messages 调度配置（仅 openai 平台使用）
   allow_messages_dispatch: false,
   allow_live: false,
+  allow_gemini_native: false,
   opus_mapped_model: createMessagesDispatchDefaults.opus_mapped_model,
   sonnet_mapped_model: createMessagesDispatchDefaults.sonnet_mapped_model,
   haiku_mapped_model: createMessagesDispatchDefaults.haiku_mapped_model,
@@ -5331,6 +5376,7 @@ const editForm = reactive({
   // OpenAI Messages 调度配置（仅 openai 平台使用）
   allow_messages_dispatch: false,
   allow_live: false,
+  allow_gemini_native: false,
   default_mapped_model: '',
   opus_mapped_model: editMessagesDispatchDefaults.opus_mapped_model,
   sonnet_mapped_model: editMessagesDispatchDefaults.sonnet_mapped_model,
@@ -5801,6 +5847,7 @@ const closeCreateModal = () => {
   createForm.fallback_group_id_on_invalid_request = null;
   resetMessagesDispatchFormState(createForm);
   createForm.allow_live = false;
+  createForm.allow_gemini_native = false;
   createForm.require_oauth_only = false;
   createForm.require_privacy_set = false;
   createForm.supported_model_scopes = ["claude", "gemini_text", "gemini_image"];
@@ -6118,6 +6165,7 @@ const handleEdit = async (group: AdminGroup) => {
     group.allow_messages_dispatch ||
     messagesDispatchFormState.allow_messages_dispatch;
   editForm.allow_live = group.allow_live ?? false;
+  editForm.allow_gemini_native = group.allow_gemini_native ?? false;
   editForm.opus_mapped_model = messagesDispatchFormState.opus_mapped_model;
   editForm.sonnet_mapped_model = messagesDispatchFormState.sonnet_mapped_model;
   editForm.haiku_mapped_model = messagesDispatchFormState.haiku_mapped_model;
@@ -6216,6 +6264,7 @@ const closeEditModal = () => {
   editForm.audio_stt_price_per_hour = null;
   resetMessagesDispatchFormState(editForm);
   editForm.allow_live = false;
+  editForm.allow_gemini_native = false;
   resetModelAllowlistState(editModelAllowlistState);
   resetModelDailyLimitRows(editModelDailyLimitRows);
   editCodexManifestConfig.value = createCodexManifestDefaults();
@@ -6720,6 +6769,9 @@ watch(
     if (!supportsLivePlatform(newVal)) {
       createForm.allow_live = false;
     }
+    if (newVal !== "openai") {
+      createForm.allow_gemini_native = false;
+    }
     if (!isProfitControlPlatform(newVal)) {
       createForm.profit_control_enabled = false;
       createForm.profit_min_margin_percent = 0;
@@ -6777,6 +6829,9 @@ watch(
     }
     if (!supportsLivePlatform(newVal)) {
       editForm.allow_live = false;
+    }
+    if (newVal !== "openai") {
+      editForm.allow_gemini_native = false;
     }
     if (!isProfitControlPlatform(newVal)) {
       editForm.profit_control_enabled = false;
@@ -6837,6 +6892,9 @@ watch(
     }
     if (!supportsLivePlatform(newVal)) {
       editForm.allow_live = false
+    }
+    if (newVal !== 'openai') {
+      editForm.allow_gemini_native = false
     }
   }
 )

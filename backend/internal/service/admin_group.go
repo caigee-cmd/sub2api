@@ -367,6 +367,13 @@ func groupSupportsOpenAIFast(platform string) bool {
 	return platform == PlatformOpenAI || platform == PlatformComposite
 }
 
+func sanitizeGroupGeminiNativeFields(group *Group) {
+	if group == nil || group.Platform == PlatformOpenAI {
+		return
+	}
+	group.AllowGeminiNative = false
+}
+
 func sanitizeGroupOpenAIFast(group *Group) {
 	if group == nil || !groupSupportsOpenAIFast(group.Platform) {
 		if group != nil {
@@ -633,6 +640,7 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 		SupportedModelScopes:            input.SupportedModelScopes,
 		AllowMessagesDispatch:           input.AllowMessagesDispatch,
 		AllowLive:                       input.AllowLive,
+		AllowGeminiNative:               input.AllowGeminiNative,
 		ForceOpenAIFast:                 input.ForceOpenAIFast,
 		ForceOpenAIUltrafast:            input.ForceOpenAIUltrafast,
 		FreeOpenAIFast:                  input.FreeOpenAIFast,
@@ -652,10 +660,14 @@ func (s *adminServiceImpl) CreateGroup(ctx context.Context, input *CreateGroupIn
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	sanitizeGroupGeminiNativeFields(group)
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
+	if group.AllowGeminiNative && group.RequireOAuthOnly {
+		return nil, infraerrors.New(http.StatusBadRequest, "INVALID_GEMINI_NATIVE_CONFIG", "allow_gemini_native requires API key accounts and conflicts with require_oauth_only")
+	}
 	if err := s.groupRepo.Create(ctx, group); err != nil {
 		return nil, err
 	}
@@ -1026,6 +1038,9 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	if input.AllowLive != nil {
 		group.AllowLive = *input.AllowLive
 	}
+	if input.AllowGeminiNative != nil {
+		group.AllowGeminiNative = *input.AllowGeminiNative
+	}
 	if input.ForceOpenAIFast != nil {
 		group.ForceOpenAIFast = *input.ForceOpenAIFast
 	}
@@ -1090,10 +1105,14 @@ func (s *adminServiceImpl) UpdateGroup(ctx context.Context, id int64, input *Upd
 	}
 	sanitizeGroupMessagesDispatchFields(group)
 	sanitizeGroupOpenAIFast(group)
+	sanitizeGroupGeminiNativeFields(group)
 	if group.Platform != PlatformOpenAI && group.Platform != PlatformComposite {
 		group.AllowLive = false
 	}
 	sanitizeGroupReasoningEffortPolicy(group)
+	if group.AllowGeminiNative && group.RequireOAuthOnly {
+		return nil, infraerrors.New(http.StatusBadRequest, "INVALID_GEMINI_NATIVE_CONFIG", "allow_gemini_native requires API key accounts and conflicts with require_oauth_only")
+	}
 	// 固定账号 manifest 配置：按最终平台归一化（切出 openai 平台时静默归零，
 	// 与 ForceOpenAIFast 同一收口）；校验仅在本次显式携带配置时进行，
 	// 避免脏 ID 阻塞无关字段更新。

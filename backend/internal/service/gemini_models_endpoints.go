@@ -92,13 +92,14 @@ func (q GeminiListModelsQuery) toURLValues() (url.Values, error) {
 // 返回这些映射键的并集（去重排序，通配符键原样保留）。有账号未配置映射时该账号接受任意模型，返回空，
 // 模型接口由选中账号的上游应答。
 func (s *GeminiMessagesCompatService) DeclaredModelIDs(ctx context.Context, groupID *int64) ([]string, error) {
-	accounts, err := s.listSchedulableAccountsOnce(ctx, groupID, PlatformGemini, true)
+	platform, accepts := geminiModelsSourceForContext(ctx)
+	accounts, err := s.listSchedulableAccountsOnce(ctx, groupID, platform, true)
 	if err != nil {
 		return nil, fmt.Errorf("query accounts failed: %w", err)
 	}
 	seen := make(map[string]struct{})
 	for i := range accounts {
-		if accounts[i].Platform != PlatformGemini {
+		if !accepts(&accounts[i]) {
 			continue
 		}
 		mapping := accounts[i].GetModelMapping()
@@ -115,6 +116,15 @@ func (s *GeminiMessagesCompatService) DeclaredModelIDs(ctx context.Context, grou
 	}
 	sort.Strings(models)
 	return models, nil
+}
+
+// geminiModelsSourceForContext 返回模型目录端点应查询的账号平台与资格判定。
+// OpenAI 分组启用 Gemini 原生入口时，账号平台仍为 openai，但只有 Gemini 上游协议账号可服务。
+func geminiModelsSourceForContext(ctx context.Context) (string, func(*Account) bool) {
+	if OpenAIGeminiNativeRequested(ctx) {
+		return PlatformOpenAI, func(a *Account) bool { return a.UsesGeminiUpstream() }
+	}
+	return PlatformGemini, func(a *Account) bool { return a.Platform == PlatformGemini }
 }
 
 // DeclaredModelsCover 判断声明的模型中是否有条目覆盖 model：键末尾的 * 按前缀匹配，
@@ -143,7 +153,8 @@ func DeclaredModelsCover(declared []string, model string) bool {
 // 在符合条件的账号中，Vertex 账号排在所有 AI Studio 兼容账号之后。
 // 同级账号按 priority、最近使用时间挑选。DeclaredModelIDs 非空时模型接口按声明的模型应答，不经过选号。
 func (s *GeminiMessagesCompatService) SelectAccountForModelsEndpoints(ctx context.Context, groupID *int64) (*Account, error) {
-	accounts, err := s.listSchedulableAccountsOnce(ctx, groupID, PlatformGemini, true)
+	platform, accepts := geminiModelsSourceForContext(ctx)
+	accounts, err := s.listSchedulableAccountsOnce(ctx, groupID, platform, true)
 	if err != nil {
 		return nil, fmt.Errorf("query accounts failed: %w", err)
 	}
@@ -155,7 +166,7 @@ func (s *GeminiMessagesCompatService) SelectAccountForModelsEndpoints(ctx contex
 	for i := range accounts {
 		acc := &accounts[i]
 		// 避免高优先级账号的上游目录包含其 model_mapping 未公开的模型。
-		if acc.Platform != PlatformGemini || len(acc.GetModelMapping()) != 0 {
+		if !accepts(acc) || len(acc.GetModelMapping()) != 0 {
 			continue
 		}
 		if selected == nil {

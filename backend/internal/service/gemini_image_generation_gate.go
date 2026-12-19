@@ -12,15 +12,19 @@ import (
 const geminiImageModalityEnum = 2
 
 // GeminiImageGenerationDenied 判断 Gemini 系请求是否因分组关闭生图而必须拒绝。
-// 门禁只作用于后台展示该开关的 Gemini 系分组（gemini / antigravity / composite）；
-// 无分组的 Key 与其他平台分组不受影响。models 中任一名字属于生图模型，
-// 或请求体要求输出 IMAGE 模态，即视为生图请求。
+// 门禁作用于后台展示该开关的 Gemini 系分组（gemini / antigravity / composite），
+// 以及启用了 Gemini 原生入口的 OpenAI 分组。无分组的 Key 与其他平台分组不受影响。
+// models 中任一名字属于生图模型，或请求体要求输出 IMAGE 模态，即视为生图请求。
 func GeminiImageGenerationDenied(group *Group, geminiBody []byte, models ...string) bool {
 	if group == nil || group.AllowImageGeneration {
 		return false
 	}
 	switch group.Platform {
 	case PlatformGemini, PlatformAntigravity, PlatformComposite:
+	case PlatformOpenAI:
+		if !group.AllowGeminiNative {
+			return false
+		}
 	default:
 		return false
 	}

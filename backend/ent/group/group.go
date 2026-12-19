@@ -122,6 +122,8 @@ const (
 	FieldAllowMessagesDispatch = "allow_messages_dispatch"
 	// FieldAllowLive holds the string denoting the allow_live field in the database.
 	FieldAllowLive = "allow_live"
+	// FieldAllowGeminiNative holds the string denoting the allow_gemini_native field in the database.
+	FieldAllowGeminiNative = "allow_gemini_native"
 	// FieldForceOpenaiFast holds the string denoting the force_openai_fast field in the database.
 	FieldForceOpenaiFast = "force_openai_fast"
 	// FieldForceOpenaiUltrafast holds the string denoting the force_openai_ultrafast field in the database.
@@ -284,6 +286,7 @@ var Columns = []string{
 	FieldSortOrder,
 	FieldAllowMessagesDispatch,
 	FieldAllowLive,
+	FieldAllowGeminiNative,
 	FieldForceOpenaiFast,
 	FieldForceOpenaiUltrafast,
 	FieldFreeOpenaiFast,
@@ -414,6 +417,8 @@ var (
 	DefaultAllowMessagesDispatch bool
 	// DefaultAllowLive holds the default value on creation for the "allow_live" field.
 	DefaultAllowLive bool
+	// DefaultAllowGeminiNative holds the default value on creation for the "allow_gemini_native" field.
+	DefaultAllowGeminiNative bool
 	// DefaultForceOpenaiFast holds the default value on creation for the "force_openai_fast" field.
 	DefaultForceOpenaiFast bool
 	// DefaultForceOpenaiUltrafast holds the default value on creation for the "force_openai_ultrafast" field.
@@ -702,6 +707,11 @@ func ByAllowMessagesDispatch(opts ...sql.OrderTermOption) OrderOption {
 // ByAllowLive orders the results by the allow_live field.
 func ByAllowLive(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldAllowLive, opts...).ToFunc()
+}
+
+// ByAllowGeminiNative orders the results by the allow_gemini_native field.
+func ByAllowGeminiNative(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAllowGeminiNative, opts...).ToFunc()
 }
 
 // ByForceOpenaiFast orders the results by the force_openai_fast field.

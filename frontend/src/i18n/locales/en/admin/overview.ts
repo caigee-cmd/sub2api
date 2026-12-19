@@ -1297,6 +1297,11 @@ export default {
         unsupportedMessage: 'This Sub2API server cannot generate the required Live attestation. Live will not work even if enabled. Continue anyway?',
         enableAnyway: 'Enable anyway'
       },
+      openaiGeminiNative: {
+        title: 'Gemini native API (/v1beta)',
+        allow: 'Allow Gemini native API',
+        hint: 'When enabled, API keys in this OpenAI group can call the Gemini native API through /v1beta endpoints. Requests only schedule onto API-key accounts configured with the Gemini upstream protocol; billing and quotas stay on this OpenAI group. Cannot be combined with OAuth-only.'
+      },
       openaiFast: {
         title: 'OpenAI Fast mode',
         force: 'Force Fast (priority)',

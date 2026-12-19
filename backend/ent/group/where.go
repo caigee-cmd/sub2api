@@ -295,6 +295,11 @@ func AllowLive(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldAllowLive, v))
 }
 
+// AllowGeminiNative applies equality check predicate on the "allow_gemini_native" field. It's identical to AllowGeminiNativeEQ.
+func AllowGeminiNative(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowGeminiNative, v))
+}
+
 // ForceOpenaiFast applies equality check predicate on the "force_openai_fast" field. It's identical to ForceOpenaiFastEQ.
 func ForceOpenaiFast(v bool) predicate.Group {
 	return predicate.Group(sql.FieldEQ(FieldForceOpenaiFast, v))
@@ -2303,6 +2308,16 @@ func AllowLiveEQ(v bool) predicate.Group {
 // AllowLiveNEQ applies the NEQ predicate on the "allow_live" field.
 func AllowLiveNEQ(v bool) predicate.Group {
 	return predicate.Group(sql.FieldNEQ(FieldAllowLive, v))
+}
+
+// AllowGeminiNativeEQ applies the EQ predicate on the "allow_gemini_native" field.
+func AllowGeminiNativeEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldEQ(FieldAllowGeminiNative, v))
+}
+
+// AllowGeminiNativeNEQ applies the NEQ predicate on the "allow_gemini_native" field.
+func AllowGeminiNativeNEQ(v bool) predicate.Group {
+	return predicate.Group(sql.FieldNEQ(FieldAllowGeminiNative, v))
 }
 
 // ForceOpenaiFastEQ applies the EQ predicate on the "force_openai_fast" field.

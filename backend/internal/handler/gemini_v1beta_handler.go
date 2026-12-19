@@ -44,10 +44,15 @@ func (h *GatewayHandler) GeminiV1BetaListModels(c *gin.Context) {
 	// 检查平台：优先使用强制平台（/antigravity 路由），否则要求 gemini 分组（composite 分组允许路由到 antigravity）
 	forcePlatform, hasForcePlatform := middleware.GetForcePlatformFromContext(c)
 	effectivePlatform := effectiveAPIKeyPlatform(c, apiKey)
+	openAIGeminiNative := !hasForcePlatform && servesOpenAIGeminiNative(apiKey, effectivePlatform)
 	if !hasForcePlatform && effectivePlatform != service.PlatformGemini &&
-		!servesCompositeAntigravityGemini(apiKey, effectivePlatform) {
+		!servesCompositeAntigravityGemini(apiKey, effectivePlatform) &&
+		!openAIGeminiNative {
 		googleError(c, http.StatusBadRequest, "API key group platform is not gemini")
 		return
+	}
+	if openAIGeminiNative {
+		c.Request = c.Request.WithContext(service.WithOpenAIGeminiNative(c.Request.Context()))
 	}
 
 	listQuery, err := service.ParseGeminiListModelsQuery(c.Query("pageSize"), c.Query("pageToken"))
@@ -70,10 +75,13 @@ func (h *GatewayHandler) GeminiV1BetaListModels(c *gin.Context) {
 		return filtered
 	}
 
-	agModelIDs, err := h.geminiCompatService.AntigravityGeminiModelIDs(c.Request.Context(), apiKey.GroupID, forcePlatform != service.PlatformAntigravity)
-	if err != nil {
-		googleError(c, http.StatusServiceUnavailable, "Unable to list Antigravity models")
-		return
+	var agModelIDs []string
+	if !openAIGeminiNative {
+		agModelIDs, err = h.geminiCompatService.AntigravityGeminiModelIDs(c.Request.Context(), apiKey.GroupID, forcePlatform != service.PlatformAntigravity)
+		if err != nil {
+			googleError(c, http.StatusServiceUnavailable, "Unable to list Antigravity models")
+			return
+		}
 	}
 	agModels := make([]gemini.Model, 0, len(agModelIDs))
 	for _, id := range agModelIDs {
@@ -256,10 +264,15 @@ func (h *GatewayHandler) GeminiV1BetaGetModel(c *gin.Context) {
 	// 检查平台：优先使用强制平台（/antigravity 路由），否则要求 gemini 分组（composite 分组允许路由到 antigravity）
 	forcePlatform, hasForcePlatform := middleware.GetForcePlatformFromContext(c)
 	effectivePlatform := effectiveAPIKeyPlatform(c, apiKey)
+	openAIGeminiNative := !hasForcePlatform && servesOpenAIGeminiNative(apiKey, effectivePlatform)
 	if !hasForcePlatform && effectivePlatform != service.PlatformGemini &&
-		!servesCompositeAntigravityGemini(apiKey, effectivePlatform) {
+		!servesCompositeAntigravityGemini(apiKey, effectivePlatform) &&
+		!openAIGeminiNative {
 		googleError(c, http.StatusBadRequest, "API key group platform is not gemini")
 		return
+	}
+	if openAIGeminiNative {
+		c.Request = c.Request.WithContext(service.WithOpenAIGeminiNative(c.Request.Context()))
 	}
 
 	modelName := strings.TrimSpace(c.Param("model"))
@@ -289,7 +302,12 @@ func (h *GatewayHandler) GeminiV1BetaGetModel(c *gin.Context) {
 
 	// 分组内 Gemini 账号都声明了 model_mapping 时，按列表接口的同一来源判断模型是否存在。
 	if declared, err := h.geminiCompatService.DeclaredModelIDs(c.Request.Context(), apiKey.GroupID); err == nil && len(declared) > 0 {
-		if agModelIDs, agErr := h.geminiCompatService.AntigravityGeminiModelIDs(c.Request.Context(), apiKey.GroupID, true); agErr == nil {
+		agModelIDs := []string(nil)
+		agErr := error(nil)
+		if !openAIGeminiNative {
+			agModelIDs, agErr = h.geminiCompatService.AntigravityGeminiModelIDs(c.Request.Context(), apiKey.GroupID, true)
+		}
+		if openAIGeminiNative || agErr == nil {
 			if service.DeclaredModelsCover(declared, modelName) || service.DeclaredModelsCover(agModelIDs, modelName) {
 				c.JSON(http.StatusOK, gemini.FallbackModel(modelName))
 				return
@@ -302,11 +320,13 @@ func (h *GatewayHandler) GeminiV1BetaGetModel(c *gin.Context) {
 	account, err := h.geminiCompatService.SelectAccountForModelsEndpoints(c.Request.Context(), apiKey.GroupID)
 	if err != nil {
 		// 没有 gemini 账户，检查是否有 antigravity 账户可用
-		hasAntigravity, _ := h.geminiCompatService.HasAntigravityAccounts(c.Request.Context(), apiKey.GroupID)
-		if hasAntigravity {
-			// antigravity 账户使用静态模型信息
-			c.JSON(http.StatusOK, gemini.FallbackModel(modelName))
-			return
+		if !openAIGeminiNative {
+			hasAntigravity, _ := h.geminiCompatService.HasAntigravityAccounts(c.Request.Context(), apiKey.GroupID)
+			if hasAntigravity {
+				// antigravity 账户使用静态模型信息
+				c.JSON(http.StatusOK, gemini.FallbackModel(modelName))
+				return
+			}
 		}
 		markOpsRoutingCapacityLimitedIfNoAvailable(c, err)
 		googleError(c, http.StatusServiceUnavailable, "No available Gemini accounts: "+err.Error())
@@ -349,12 +369,20 @@ func (h *GatewayHandler) GeminiV1BetaModels(c *gin.Context) {
 
 	// 检查平台：优先使用强制平台（/antigravity 路由，中间件已设置 request.Context），否则要求 gemini 分组（composite 分组允许路由到 antigravity）
 	effectivePlatform := effectiveAPIKeyPlatform(c, apiKey)
+	openAIGeminiNative := false
 	if !middleware.HasForcePlatform(c) {
 		if effectivePlatform != service.PlatformGemini &&
-			!servesCompositeAntigravityGemini(apiKey, effectivePlatform) {
+			!servesCompositeAntigravityGemini(apiKey, effectivePlatform) &&
+			!servesOpenAIGeminiNative(apiKey, effectivePlatform) {
 			googleError(c, http.StatusBadRequest, "API key group platform is not gemini")
 			return
 		}
+		openAIGeminiNative = servesOpenAIGeminiNative(apiKey, effectivePlatform)
+	}
+	if openAIGeminiNative {
+		c.Request = c.Request.WithContext(service.WithOpenAIGeminiNative(c.Request.Context()))
+		// 账号平台是 openai，不设置真实上游端点会让 usage/ops 按 openai 推导成 /v1/responses。
+		setActualUpstreamEndpoint(c, EndpointGeminiModels)
 	}
 
 	modelName, action, err := parseGeminiModelAction(strings.TrimPrefix(c.Param("modelAction"), "/"))
@@ -1135,6 +1163,11 @@ func derefGroupID(groupID *int64) int64 {
 
 func servesCompositeAntigravityGemini(apiKey *service.APIKey, effectivePlatform string) bool {
 	return apiKey.Group != nil && apiKey.Group.Platform == service.PlatformComposite && effectivePlatform == service.PlatformAntigravity
+}
+
+func servesOpenAIGeminiNative(apiKey *service.APIKey, effectivePlatform string) bool {
+	return apiKey != nil && apiKey.Group != nil &&
+		effectivePlatform == service.PlatformOpenAI && apiKey.Group.AllowsGeminiNative()
 }
 
 func isAntigravityGeminiModel(model string) bool {

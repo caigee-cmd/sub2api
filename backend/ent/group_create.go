@@ -724,6 +724,20 @@ func (_c *GroupCreate) SetNillableAllowLive(v *bool) *GroupCreate {
 	return _c
 }
 
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (_c *GroupCreate) SetAllowGeminiNative(v bool) *GroupCreate {
+	_c.mutation.SetAllowGeminiNative(v)
+	return _c
+}
+
+// SetNillableAllowGeminiNative sets the "allow_gemini_native" field if the given value is not nil.
+func (_c *GroupCreate) SetNillableAllowGeminiNative(v *bool) *GroupCreate {
+	if v != nil {
+		_c.SetAllowGeminiNative(*v)
+	}
+	return _c
+}
+
 // SetForceOpenaiFast sets the "force_openai_fast" field.
 func (_c *GroupCreate) SetForceOpenaiFast(v bool) *GroupCreate {
 	_c.mutation.SetForceOpenaiFast(v)
@@ -1199,6 +1213,10 @@ func (_c *GroupCreate) defaults() error {
 		v := group.DefaultAllowLive
 		_c.mutation.SetAllowLive(v)
 	}
+	if _, ok := _c.mutation.AllowGeminiNative(); !ok {
+		v := group.DefaultAllowGeminiNative
+		_c.mutation.SetAllowGeminiNative(v)
+	}
 	if _, ok := _c.mutation.ForceOpenaiFast(); !ok {
 		v := group.DefaultForceOpenaiFast
 		_c.mutation.SetForceOpenaiFast(v)
@@ -1419,6 +1437,9 @@ func (_c *GroupCreate) check() error {
 	}
 	if _, ok := _c.mutation.AllowLive(); !ok {
 		return &ValidationError{Name: "allow_live", err: errors.New(`ent: missing required field "Group.allow_live"`)}
+	}
+	if _, ok := _c.mutation.AllowGeminiNative(); !ok {
+		return &ValidationError{Name: "allow_gemini_native", err: errors.New(`ent: missing required field "Group.allow_gemini_native"`)}
 	}
 	if _, ok := _c.mutation.ForceOpenaiFast(); !ok {
 		return &ValidationError{Name: "force_openai_fast", err: errors.New(`ent: missing required field "Group.force_openai_fast"`)}
@@ -1724,6 +1745,10 @@ func (_c *GroupCreate) createSpec() (*Group, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.AllowLive(); ok {
 		_spec.SetField(group.FieldAllowLive, field.TypeBool, value)
 		_node.AllowLive = value
+	}
+	if value, ok := _c.mutation.AllowGeminiNative(); ok {
+		_spec.SetField(group.FieldAllowGeminiNative, field.TypeBool, value)
+		_node.AllowGeminiNative = value
 	}
 	if value, ok := _c.mutation.ForceOpenaiFast(); ok {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
@@ -2828,6 +2853,18 @@ func (u *GroupUpsert) SetAllowLive(v bool) *GroupUpsert {
 // UpdateAllowLive sets the "allow_live" field to the value that was provided on create.
 func (u *GroupUpsert) UpdateAllowLive() *GroupUpsert {
 	u.SetExcluded(group.FieldAllowLive)
+	return u
+}
+
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (u *GroupUpsert) SetAllowGeminiNative(v bool) *GroupUpsert {
+	u.Set(group.FieldAllowGeminiNative, v)
+	return u
+}
+
+// UpdateAllowGeminiNative sets the "allow_gemini_native" field to the value that was provided on create.
+func (u *GroupUpsert) UpdateAllowGeminiNative() *GroupUpsert {
+	u.SetExcluded(group.FieldAllowGeminiNative)
 	return u
 }
 
@@ -4127,6 +4164,20 @@ func (u *GroupUpsertOne) SetAllowLive(v bool) *GroupUpsertOne {
 func (u *GroupUpsertOne) UpdateAllowLive() *GroupUpsertOne {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateAllowLive()
+	})
+}
+
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (u *GroupUpsertOne) SetAllowGeminiNative(v bool) *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowGeminiNative(v)
+	})
+}
+
+// UpdateAllowGeminiNative sets the "allow_gemini_native" field to the value that was provided on create.
+func (u *GroupUpsertOne) UpdateAllowGeminiNative() *GroupUpsertOne {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowGeminiNative()
 	})
 }
 
@@ -5629,6 +5680,20 @@ func (u *GroupUpsertBulk) SetAllowLive(v bool) *GroupUpsertBulk {
 func (u *GroupUpsertBulk) UpdateAllowLive() *GroupUpsertBulk {
 	return u.Update(func(s *GroupUpsert) {
 		s.UpdateAllowLive()
+	})
+}
+
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (u *GroupUpsertBulk) SetAllowGeminiNative(v bool) *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.SetAllowGeminiNative(v)
+	})
+}
+
+// UpdateAllowGeminiNative sets the "allow_gemini_native" field to the value that was provided on create.
+func (u *GroupUpsertBulk) UpdateAllowGeminiNative() *GroupUpsertBulk {
+	return u.Update(func(s *GroupUpsert) {
+		s.UpdateAllowGeminiNative()
 	})
 }
 

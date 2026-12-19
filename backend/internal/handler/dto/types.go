@@ -149,6 +149,8 @@ type Group struct {
 	AllowMessagesDispatch bool `json:"allow_messages_dispatch"`
 	// OpenAI Live 接口开关
 	AllowLive bool `json:"allow_live"`
+	// 是否允许该 OpenAI 分组接受 Gemini 原生 API（/v1beta）
+	AllowGeminiNative bool `json:"allow_gemini_native"`
 
 	// 账号过滤控制（仅 OpenAI/Antigravity 平台有效）
 	RequireOAuthOnly  bool `json:"require_oauth_only"`

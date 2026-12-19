@@ -594,7 +594,8 @@ func (h *GatewayHandler) resolveGeminiCachedContentBinding(c *gin.Context, reqLo
 		return nil, body, true
 	}
 	if middleware.HasForcePlatform(c) || h.geminiCachedContentService == nil ||
-		apiKey.Group == nil || apiKey.Group.Platform == service.PlatformComposite {
+		apiKey.Group == nil || apiKey.Group.Platform == service.PlatformComposite ||
+		apiKey.Group.Platform == service.PlatformOpenAI {
 		googleError(c, http.StatusBadRequest, "cachedContent is not supported on this route")
 		return nil, nil, false
 	}

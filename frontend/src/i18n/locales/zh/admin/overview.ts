@@ -1295,6 +1295,11 @@ export default {
         unsupportedMessage: '当前 Sub2API 服务端无法生成 Live 所需的设备证明，即使开启也不能使用。是否仍然开启？',
         enableAnyway: '仍然开启'
       },
+      openaiGeminiNative: {
+        title: 'Gemini 原生 API（/v1beta）',
+        allow: '允许 Gemini 原生 API',
+        hint: '启用后，此 OpenAI 分组的 API Key 可以通过 /v1beta 端点调用 Gemini 原生 API；请求只会调度到上游协议为 Gemini 的 API Key 账号，计费与配额仍按此 OpenAI 分组计算。与"仅允许 OAuth"互斥。'
+      },
       openaiFast: {
         title: 'OpenAI Fast 模式',
         force: '强制使用 Fast（priority）',

@@ -1096,7 +1096,7 @@ func (s *GatewayService) listSchedulableAccounts(ctx context.Context, groupID *i
 	// 账号经独立桶进入既有选号算法。
 	if GenericCompositePoolActive(ctx) {
 		accounts, err := s.listSchedulableAccountsForCompositePool(ctx, groupID, CompositeCandidatePlatformsFromContext(ctx))
-		return accounts, false, err
+		return filterAccountsForGeminiNative(ctx, accounts), false, err
 	}
 	if s.schedulerSnapshot != nil {
 		accounts, useMixed, err := s.schedulerSnapshot.ListSchedulableAccounts(ctx, groupID, platform, hasForcePlatform)
@@ -1105,6 +1105,7 @@ func (s *GatewayService) listSchedulableAccounts(ctx context.Context, groupID *i
 			if platform == PlatformGrok || strings.EqualFold(platform, PlatformGrok) {
 				accounts = s.filterGrokFreeQuotaAccountsForGateway(ctx, accounts)
 			}
+			accounts = filterAccountsForGeminiNative(ctx, accounts)
 			slog.Debug("account_scheduling_list_snapshot",
 				"group_id", derefGroupID(groupID),
 				"platform", platform,
@@ -1166,7 +1167,7 @@ func (s *GatewayService) listSchedulableAccounts(ctx context.Context, groupID *i
 					"tls_fingerprint", acc.IsTLSFingerprintEnabled())
 			}
 		}
-		return s.filterAccountsBySchedulingThreshold(ctx, filtered), useMixed, nil
+		return filterAccountsForGeminiNative(ctx, s.filterAccountsBySchedulingThreshold(ctx, filtered)), useMixed, nil
 	}
 
 	accounts, err := s.listSchedulableAccountsSinglePlatform(ctx, groupID, platform, hasForcePlatform)
@@ -1243,7 +1244,7 @@ func (s *GatewayService) listSchedulableAccountsSinglePlatform(ctx context.Conte
 		if platform == PlatformGrok || strings.EqualFold(platform, PlatformGrok) {
 			accounts = s.filterGrokFreeQuotaAccountsForGateway(ctx, accounts)
 		}
-		return accounts, nil
+		return filterAccountsForGeminiNative(ctx, accounts), nil
 	}
 	var accounts []Account
 	var err error
@@ -1263,7 +1264,7 @@ func (s *GatewayService) listSchedulableAccountsSinglePlatform(ctx context.Conte
 	if platform == PlatformGrok || strings.EqualFold(platform, PlatformGrok) {
 		accounts = s.filterGrokFreeQuotaAccountsForGateway(ctx, accounts)
 	}
-	return accounts, nil
+	return filterAccountsForGeminiNative(ctx, accounts), nil
 }
 
 // WithSingleAntigravityAccountGroupProbe 为请求挂载「分组是否只有一个 antigravity 可调度账号」的延迟判定。
@@ -1330,6 +1331,9 @@ func (s *GatewayService) gatewayCompositePoolAllowsAccount(ctx context.Context, 
 }
 
 func (s *GatewayService) gatewaySchedulingPlatformMatchesAccount(ctx context.Context, account *Account, platform string, useMixed bool) bool {
+	if !accountAllowsGeminiNative(ctx, account) {
+		return false
+	}
 	if GenericCompositePoolActive(ctx) {
 		return s.gatewayCompositePoolAllowsAccount(ctx, account)
 	}

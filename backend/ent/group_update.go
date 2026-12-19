@@ -1009,6 +1009,20 @@ func (_u *GroupUpdate) SetNillableAllowLive(v *bool) *GroupUpdate {
 	return _u
 }
 
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (_u *GroupUpdate) SetAllowGeminiNative(v bool) *GroupUpdate {
+	_u.mutation.SetAllowGeminiNative(v)
+	return _u
+}
+
+// SetNillableAllowGeminiNative sets the "allow_gemini_native" field if the given value is not nil.
+func (_u *GroupUpdate) SetNillableAllowGeminiNative(v *bool) *GroupUpdate {
+	if v != nil {
+		_u.SetAllowGeminiNative(*v)
+	}
+	return _u
+}
+
 // SetForceOpenaiFast sets the "force_openai_fast" field.
 func (_u *GroupUpdate) SetForceOpenaiFast(v bool) *GroupUpdate {
 	_u.mutation.SetForceOpenaiFast(v)
@@ -1909,6 +1923,9 @@ func (_u *GroupUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AllowLive(); ok {
 		_spec.SetField(group.FieldAllowLive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowGeminiNative(); ok {
+		_spec.SetField(group.FieldAllowGeminiNative, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ForceOpenaiFast(); ok {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
@@ -3266,6 +3283,20 @@ func (_u *GroupUpdateOne) SetNillableAllowLive(v *bool) *GroupUpdateOne {
 	return _u
 }
 
+// SetAllowGeminiNative sets the "allow_gemini_native" field.
+func (_u *GroupUpdateOne) SetAllowGeminiNative(v bool) *GroupUpdateOne {
+	_u.mutation.SetAllowGeminiNative(v)
+	return _u
+}
+
+// SetNillableAllowGeminiNative sets the "allow_gemini_native" field if the given value is not nil.
+func (_u *GroupUpdateOne) SetNillableAllowGeminiNative(v *bool) *GroupUpdateOne {
+	if v != nil {
+		_u.SetAllowGeminiNative(*v)
+	}
+	return _u
+}
+
 // SetForceOpenaiFast sets the "force_openai_fast" field.
 func (_u *GroupUpdateOne) SetForceOpenaiFast(v bool) *GroupUpdateOne {
 	_u.mutation.SetForceOpenaiFast(v)
@@ -4196,6 +4227,9 @@ func (_u *GroupUpdateOne) sqlSave(ctx context.Context) (_node *Group, err error)
 	}
 	if value, ok := _u.mutation.AllowLive(); ok {
 		_spec.SetField(group.FieldAllowLive, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AllowGeminiNative(); ok {
+		_spec.SetField(group.FieldAllowGeminiNative, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.ForceOpenaiFast(); ok {
 		_spec.SetField(group.FieldForceOpenaiFast, field.TypeBool, value)
