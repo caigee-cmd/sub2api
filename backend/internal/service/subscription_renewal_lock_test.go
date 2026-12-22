@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
 	"github.com/stretchr/testify/require"
 )
 
@@ -70,25 +69,6 @@ func (r *lockingRenewalRepo) UpdateAutoBalance(_ context.Context, _ int64, enabl
 	return nil
 }
 
-// ResetUsageWindows 模拟生产行为：续费时重置用量并把窗口锚点推进到新周期。
-func (r *lockingRenewalRepo) ResetUsageWindows(_ context.Context, _ int64, resetDaily, resetWeekly, resetMonthly bool, dailyStart, periodicStart time.Time) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if resetDaily {
-		r.current.DailyUsageUSD = 0
-		r.current.DailyWindowStart = &dailyStart
-	}
-	if resetWeekly {
-		r.current.WeeklyUsageUSD = 0
-		r.current.WeeklyWindowStart = &periodicStart
-	}
-	if resetMonthly {
-		r.current.MonthlyUsageUSD = 0
-		r.current.MonthlyWindowStart = &periodicStart
-	}
-	return nil
-}
-
 func (r *lockingRenewalRepo) Update(_ context.Context, sub *UserSubscription) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -96,15 +76,19 @@ func (r *lockingRenewalRepo) Update(_ context.Context, sub *UserSubscription) er
 	return nil
 }
 
-func TestAssignOrExtendSubscriptionUsesLockedCurrentRow(t *testing.T) {
+func TestAssignOrExtendSubscriptionPreservesLockedUsageWindows(t *testing.T) {
 	now := time.Date(2026, 8, 2, 12, 0, 0, 0, time.UTC)
 	lockedExpiry := now.AddDate(0, 0, 20)
-	windowStart := now.Add(-24 * time.Hour)
+	startsAt := now.AddDate(0, 0, -10)
+	dailyStart := now.Add(-12 * time.Hour)
+	weeklyStart := startsAt.AddDate(0, 0, 7)
 	repo := &lockingRenewalRepo{
 		stale: UserSubscription{ID: 7, UserID: 11, GroupID: 13, ExpiresAt: now.Add(-time.Hour), Status: SubscriptionStatusExpired, Notes: "stale"},
 		current: UserSubscription{
-			ID: 7, UserID: 11, GroupID: 13, StartsAt: now.AddDate(0, 0, -10), ExpiresAt: lockedExpiry,
-			Status: SubscriptionStatusSuspended, Notes: "current", DailyWindowStart: &windowStart, DailyUsageUSD: 4,
+			ID: 7, UserID: 11, GroupID: 13, StartsAt: startsAt, ExpiresAt: lockedExpiry,
+			Status: SubscriptionStatusActive, Notes: "current",
+			DailyWindowStart: &dailyStart, WeeklyWindowStart: &weeklyStart, MonthlyWindowStart: &startsAt,
+			DailyUsageUSD: 4, WeeklyUsageUSD: 10, MonthlyUsageUSD: 25,
 		},
 	}
 	svc := NewSubscriptionService(&subscriptionGroupRepoStub{group: &Group{ID: 13, SubscriptionType: SubscriptionTypeSubscription}}, repo, nil, nil, nil, nil)
@@ -117,12 +101,16 @@ func TestAssignOrExtendSubscriptionUsesLockedCurrentRow(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, extended)
 	require.Equal(t, 1, repo.lockReads)
+	require.Equal(t, startsAt, sub.StartsAt)
 	require.Equal(t, lockedExpiry.AddDate(0, 0, 5), sub.ExpiresAt)
 	require.Equal(t, SubscriptionStatusActive, sub.Status)
 	require.Equal(t, "current\nrenewed", sub.Notes)
-	// 续费会重置用量并把日窗口锚点推进到当天 0 点（b259f74c0）。
-	require.Equal(t, timezone.StartOfDay(now), *sub.DailyWindowStart)
-	require.Equal(t, float64(0), sub.DailyUsageUSD)
+	require.Equal(t, &dailyStart, sub.DailyWindowStart)
+	require.Equal(t, &weeklyStart, sub.WeeklyWindowStart)
+	require.Equal(t, &startsAt, sub.MonthlyWindowStart)
+	require.Equal(t, 4.0, sub.DailyUsageUSD)
+	require.Equal(t, 10.0, sub.WeeklyUsageUSD)
+	require.Equal(t, 25.0, sub.MonthlyUsageUSD)
 }
 
 func TestAssignOrExtendSubscriptionSerializedRenewalsAccumulateDays(t *testing.T) {

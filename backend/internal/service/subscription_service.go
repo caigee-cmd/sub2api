@@ -224,7 +224,7 @@ func (s *SubscriptionService) AssignSubscription(ctx context.Context, input *Ass
 
 // AssignOrExtendSubscription 分配或续期订阅（用于兑换码等场景）
 // 如果用户已有同分组的订阅：
-//   - 未过期：从当前过期时间累加天数
+//   - 未过期：从当前过期时间累加天数，保留各窗口起点和已用额度
 //   - 已过期：从当前时间开始计算新的过期时间，并激活订阅
 //
 // 如果没有订阅：创建新订阅
@@ -345,15 +345,9 @@ func (s *SubscriptionService) updateExistingSubscriptionTerm(
 			return nil
 		}
 
-		// 更新过期时间
+		// 提前续费只延长有效期，已用额度仍按原窗口正常刷新。
 		if err := s.userSubRepo.ExtendExpiry(txCtx, existingSub.ID, newExpiresAt); err != nil {
 			return fmt.Errorf("extend subscription: %w", err)
-		}
-
-		// 重置用量窗口（续费时清零当前周期额度）
-		dailyStart := timezone.StartOfDay(now)
-		if err := s.userSubRepo.ResetUsageWindows(txCtx, existingSub.ID, true, true, true, dailyStart, now); err != nil {
-			return fmt.Errorf("reset usage windows on renewal: %w", err)
 		}
 
 		// 如果订阅被暂停，恢复为 active 状态
