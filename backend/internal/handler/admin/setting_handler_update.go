@@ -314,6 +314,7 @@ type UpdateSettingsRequest struct {
 	PaymentRechargeBonusPercent      *float64 `json:"payment_recharge_bonus_percent"`
 	PaymentRechargeBonusFirstOnly    *bool    `json:"payment_recharge_bonus_first_only"`
 	PaymentRechargeBonusMaxAmount    *float64 `json:"payment_recharge_bonus_max_amount"`
+	PaymentWalletSubscriptionEnabled *bool    `json:"payment_wallet_subscription_enabled"`
 	PaymentSubscriptionUSDToCNYRate  *float64 `json:"payment_subscription_usd_to_cny_rate"`
 	PaymentRechargeFeeRate           *float64 `json:"payment_recharge_fee_rate"`
 	// nil 表示不更新；空数组表示清空阶梯
@@ -2144,6 +2145,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			RechargeBonusPercent:          req.PaymentRechargeBonusPercent,
 			RechargeBonusFirstOnly:        req.PaymentRechargeBonusFirstOnly,
 			RechargeBonusMaxAmount:        req.PaymentRechargeBonusMaxAmount,
+			WalletSubscriptionEnabled:     req.PaymentWalletSubscriptionEnabled,
 			SubscriptionUSDToCNYRate:      req.PaymentSubscriptionUSDToCNYRate,
 			RechargeFeeRate:               req.PaymentRechargeFeeRate,
 			RechargeBonusTiers:            rechargeBonusTiersFromDTO(req.PaymentRechargeBonusTiers),
@@ -2430,6 +2432,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		PaymentRechargeBonusPercent:                            updatedPaymentCfg.RechargeBonusPercent,
 		PaymentRechargeBonusFirstOnly:                          updatedPaymentCfg.RechargeBonusFirstOnly,
 		PaymentRechargeBonusMaxAmount:                          updatedPaymentCfg.RechargeBonusMaxAmount,
+		PaymentWalletSubscriptionEnabled:                       updatedPaymentCfg.WalletSubscriptionEnabled,
 		PaymentSubscriptionUSDToCNYRate:                        updatedPaymentCfg.SubscriptionUSDToCNYRate,
 		PaymentRechargeFeeRate:                                 updatedPaymentCfg.RechargeFeeRate,
 		PaymentRechargeBonusTiers:                              rechargeBonusTiersToDTO(updatedPaymentCfg.RechargeBonusTiers),
@@ -2512,6 +2515,7 @@ func hasPaymentFields(req UpdateSettingsRequest) bool {
 		req.PaymentBalanceRechargeMultiplier != nil || req.PaymentRechargeBonusEnabled != nil ||
 		req.PaymentRechargeBonusPercent != nil || req.PaymentRechargeBonusFirstOnly != nil ||
 		req.PaymentRechargeBonusMaxAmount != nil ||
+		req.PaymentWalletSubscriptionEnabled != nil ||
 		req.PaymentSubscriptionUSDToCNYRate != nil ||
 		req.PaymentRechargeFeeRate != nil ||
 		req.PaymentRechargeBonusTiers != nil || req.PaymentRechargeBonusMode != nil || req.PaymentRechargeBonusNotice != nil ||

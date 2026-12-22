@@ -364,6 +364,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		PaymentRechargeBonusPercent:                            paymentCfg.RechargeBonusPercent,
 		PaymentRechargeBonusFirstOnly:                          paymentCfg.RechargeBonusFirstOnly,
 		PaymentRechargeBonusMaxAmount:                          paymentCfg.RechargeBonusMaxAmount,
+		PaymentWalletSubscriptionEnabled:                       paymentCfg.WalletSubscriptionEnabled,
 		PaymentSubscriptionUSDToCNYRate:                        paymentCfg.SubscriptionUSDToCNYRate,
 		PaymentRechargeFeeRate:                                 paymentCfg.RechargeFeeRate,
 		PaymentRechargeBonusTiers:                              rechargeBonusTiersToDTO(paymentCfg.RechargeBonusTiers),

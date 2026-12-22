@@ -787,6 +787,8 @@ export default {
         rechargeBonusFirstOnlyHint: 'When enabled, only the user’s first valid balance top-up receives the bonus',
         rechargeBonusMaxAmount: 'Bonus cap',
         rechargeBonusMaxAmountHint: 'Maximum extra USD credited per top-up. 0 = no cap. 100% + $30 = match the payment up to $30',
+        walletSubscription: 'Allow wallet payments for subscriptions',
+        walletSubscriptionHint: 'Includes promotional credit, renewals and upgrades. Debits the CNY price times the base recharge multiplier, without fees or additional referral rewards.',
         subscriptionUsdToCnyRate: 'Subscription USD to CNY Rate',
         subscriptionUsdToCnyRateHint:
           'CNY charged per 1 USD of plan price on CNY channels (e.g. 7.15). 0 or empty = disabled, plan price is charged as-is. When enabled, all plan prices must be set in USD',

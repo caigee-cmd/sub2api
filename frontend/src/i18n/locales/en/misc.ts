@@ -307,6 +307,7 @@ export default {
     actualPay: 'Actual Payment',
     createOrder: 'Confirm Payment',
     methods: {
+      wallet: 'Account balance',
       easypay: 'EasyPay',
       alipay: 'Alipay',
       wxpay: 'WeChat Pay',
@@ -523,6 +524,7 @@ export default {
       expiresAt: 'Expires At',
       feeRate: 'Fee Rate',
       refund: 'Refund',
+      walletRefund: 'Return {amount} to the wallet and remove the purchased term. Refunding an upgrade does not restore the previous plan.',
       refundOrder: 'Refund Order',
       refundAmount: 'Refund Amount',
       maxRefundable: 'Max Refundable',

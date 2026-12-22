@@ -215,6 +215,16 @@ func (s *PaymentService) PrepareRefund(ctx context.Context, oid int64, amt float
 	if !psSliceContains(ok, o.Status) {
 		return nil, nil, infraerrors.BadRequest("INVALID_STATUS", "order status does not allow refund")
 	}
+	if o.PaymentType == walletPaymentType {
+		if o.Status != OrderStatusCompleted || o.OrderType != payment.OrderTypeSubscription || o.SubscriptionGroupID == nil || o.SubscriptionDays == nil || o.PayAmount <= 0 || (amt != 0 && amt != o.Amount) {
+			return nil, nil, infraerrors.BadRequest("WALLET_FULL_REFUND_ONLY", "wallet orders require a full refund")
+		}
+		p := &RefundPlan{OrderID: oid, Order: o, RefundAmount: o.Amount, GatewayAmount: o.PayAmount, Reason: strings.TrimSpace(reason), Force: force, DeductBalance: true}
+		if warning := s.prepDeduct(ctx, o, p, force); warning != nil {
+			return nil, warning, nil
+		}
+		return p, nil, nil
+	}
 	// Check provider instance allows admin refund
 	inst, instErr := s.getRefundOrderProviderInstance(ctx, o)
 	if instErr != nil {
@@ -305,6 +315,9 @@ func (s *PaymentService) invalidateRefundBalanceCache(ctx context.Context, userI
 }
 
 func (s *PaymentService) ExecuteRefund(ctx context.Context, p *RefundPlan) (*RefundResult, error) {
+	if p.Order.PaymentType == walletPaymentType {
+		return s.refundWalletOrder(ctx, p)
+	}
 	c, err := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(p.OrderID), paymentorder.StatusIn(OrderStatusCompleted, OrderStatusRefundRequested, OrderStatusRefundFailed)).SetStatus(OrderStatusRefunding).Save(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("lock: %w", err)

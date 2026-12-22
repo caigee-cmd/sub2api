@@ -8178,6 +8178,13 @@
                       <Toggle v-model="form.payment_recharge_bonus_first_only" />
                     </div>
                   </div>
+                  <div class="flex items-center justify-between gap-4">
+                    <div>
+                      <label class="font-medium text-gray-900 dark:text-white">{{ t("admin.settings.payment.walletSubscription") }}</label>
+                      <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("admin.settings.payment.walletSubscriptionHint") }}</p>
+                    </div>
+                    <Toggle :model-value="!!form.payment_wallet_subscription_enabled" @update:model-value="form.payment_wallet_subscription_enabled = $event" />
+                  </div>
                   <div>
                     <label class="input-label">{{
                       t("admin.settings.payment.subscriptionUsdToCnyRate")
@@ -9914,6 +9921,7 @@ const form = reactive<SettingsForm>({
   payment_recharge_bonus_percent: 0,
   payment_recharge_bonus_first_only: false,
   payment_recharge_bonus_max_amount: 0,
+  payment_wallet_subscription_enabled: false,
   payment_subscription_usd_to_cny_rate: 0,
   payment_recharge_fee_rate: 0,
   payment_recharge_bonus_tiers: [],
@@ -11857,6 +11865,7 @@ async function saveSettings() {
       payment_recharge_bonus_first_only: form.payment_recharge_bonus_first_only,
       payment_recharge_bonus_max_amount:
         Number(form.payment_recharge_bonus_max_amount) || 0,
+      payment_wallet_subscription_enabled: form.payment_wallet_subscription_enabled,
       payment_subscription_usd_to_cny_rate:
         Number(form.payment_subscription_usd_to_cny_rate) || 0,
       payment_recharge_fee_rate: Number(form.payment_recharge_fee_rate) || 0,

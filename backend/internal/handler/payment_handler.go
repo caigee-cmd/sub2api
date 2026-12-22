@@ -157,6 +157,7 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		GlobalMin:                     limitsResp.GlobalMin,
 		GlobalMax:                     limitsResp.GlobalMax,
 		Plans:                         planList,
+		WalletSubscriptionEnabled:     cfg.Enabled && cfg.WalletSubscriptionEnabled,
 		BalanceDisabled:               cfg.BalanceDisabled,
 		BalanceRechargeMultiplier:     cfg.BalanceRechargeMultiplier,
 		RechargeBonusEnabled:          bonusEnabled,
@@ -181,6 +182,7 @@ type checkoutInfoResponse struct {
 	GlobalMin                     float64                         `json:"global_min"`
 	GlobalMax                     float64                         `json:"global_max"`
 	Plans                         []checkoutPlan                  `json:"plans"`
+	WalletSubscriptionEnabled     bool                            `json:"wallet_subscription_enabled"`
 	BalanceDisabled               bool                            `json:"balance_disabled"`
 	BalanceRechargeMultiplier     float64                         `json:"balance_recharge_multiplier"`
 	RechargeBonusEnabled          bool                            `json:"recharge_bonus_enabled"`
@@ -254,6 +256,8 @@ func (h *PaymentHandler) GetLimits(c *gin.Context) {
 
 // CreateOrderRequest is the request body for creating a payment order.
 type CreateOrderRequest struct {
+	WalletRequestID   string  `json:"wallet_request_id"`
+	WalletAmount      float64 `json:"wallet_amount"`
 	Amount            float64 `json:"amount"`
 	PaymentType       string  `json:"payment_type" binding:"required"`
 	OpenID            string  `json:"openid"`
@@ -269,6 +273,28 @@ type CreateOrderRequest struct {
 	// nil we fall back to User-Agent heuristics (which miss iPadOS / some
 	// embedded browsers that strip the "Mobile" keyword).
 	IsMobile *bool `json:"is_mobile,omitempty"`
+}
+
+// WalletQuote returns an authenticated, read-only quote. CreateOrder reprices it under lock.
+func (h *PaymentHandler) WalletQuote(c *gin.Context) {
+	subject, ok := requireAuth(c)
+	if !ok {
+		return
+	}
+	var input struct {
+		PlanID int64  `json:"plan_id" binding:"required,gt=0"`
+		From   *int64 `json:"upgrade_from_subscription_id,omitempty" binding:"omitempty,gt=0"`
+	}
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid wallet quote request")
+		return
+	}
+	quote, err := h.paymentService.WalletQuote(c.Request.Context(), service.CreateOrderRequest{UserID: subject.UserID, PlanID: input.PlanID, UpgradeFromSubscriptionID: input.From})
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, quote)
 }
 
 // CreateOrder creates a new payment order.
@@ -302,6 +328,8 @@ func (h *PaymentHandler) CreateOrder(c *gin.Context) {
 	}
 	result, err := h.paymentService.CreateOrder(c.Request.Context(), service.CreateOrderRequest{
 		UserID:                    subject.UserID,
+		WalletRequestID:           req.WalletRequestID,
+		WalletAmount:              req.WalletAmount,
 		Amount:                    req.Amount,
 		PaymentType:               req.PaymentType,
 		OpenID:                    req.OpenID,

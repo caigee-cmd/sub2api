@@ -30,7 +30,7 @@ func (*scopedSubscriptionRepo) GetByID(context.Context, int64) (*service.UserSub
 }
 func TestScopedAdminSubscriptionDoesNotExposeAssociatedUserAndPricing(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	s := service.NewSubscriptionService(nil, &scopedSubscriptionRepo{}, nil, nil, nil)
+	s := service.NewSubscriptionService(nil, &scopedSubscriptionRepo{}, nil, nil, nil, nil)
 	defer s.Stop()
 	h := NewSubscriptionHandler(s)
 	for _, scoped := range []bool{false, true} {
@@ -79,7 +79,7 @@ func TestScopedAdminSubscriptionExtendReplayRejectsChangedAuthorization(t *testi
 	t.Cleanup(func() { service.SetDefaultIdempotencyCoordinator(previous) })
 	service.SetDefaultIdempotencyCoordinator(service.NewIdempotencyCoordinator(newMemoryIdempotencyRepoStub(), service.DefaultIdempotencyConfig()))
 	repo := &scopedSubscriptionRepo{}
-	svc := service.NewSubscriptionService(nil, repo, nil, nil, nil)
+	svc := service.NewSubscriptionService(nil, repo, nil, nil, nil, nil)
 	defer svc.Stop()
 	h := NewSubscriptionHandler(svc)
 	r := gin.New()

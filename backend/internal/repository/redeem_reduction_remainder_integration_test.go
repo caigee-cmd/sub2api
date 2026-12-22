@@ -37,7 +37,7 @@ func TestRedeemReductionPreservesPartialDay(t *testing.T) {
 	codes := NewRedeemCodeRepository(client)
 	code := &service.RedeemCode{Code: "REDUCE-ONE-DAY", Type: service.RedeemTypeSubscription, Status: service.StatusUnused, ValidityDays: -1, GroupID: &group.ID}
 	require.NoError(t, codes.Create(ctx, code))
-	subscriptions := service.NewSubscriptionService(nil, repo, nil, client, nil)
+	subscriptions := service.NewSubscriptionService(nil, repo, nil, client, nil, nil)
 	redeem := service.NewRedeemService(codes, NewUserRepository(client, integrationDB), subscriptions, nil, nil, client, nil, nil)
 	_, err = redeem.RedeemForAdminFulfillment(ctx, user.ID, code.Code)
 	require.NoError(t, err)

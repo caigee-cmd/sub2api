@@ -29,6 +29,7 @@ func (s *PaymentService) GetDashboardStats(ctx context.Context, days int) (*Dash
 	orders, err := s.entClient.PaymentOrder.Query().
 		Where(
 			paymentorder.StatusIn(paidStatuses...),
+			paymentorder.PaymentTypeNEQ(walletPaymentType), // already counted when funds were deposited
 			paymentorder.PaidAtGTE(since),
 		).
 		All(ctx)

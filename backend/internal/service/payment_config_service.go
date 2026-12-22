@@ -15,16 +15,17 @@ import (
 )
 
 const (
-	SettingPaymentEnabled      = "payment_enabled"
-	SettingMinRechargeAmount   = "MIN_RECHARGE_AMOUNT"
-	SettingMaxRechargeAmount   = "MAX_RECHARGE_AMOUNT"
-	SettingDailyRechargeLimit  = "DAILY_RECHARGE_LIMIT"
-	SettingOrderTimeoutMinutes = "ORDER_TIMEOUT_MINUTES"
-	SettingMaxPendingOrders    = "MAX_PENDING_ORDERS"
-	SettingEnabledPaymentTypes = "ENABLED_PAYMENT_TYPES"
-	SettingLoadBalanceStrategy = "LOAD_BALANCE_STRATEGY"
-	SettingBalancePayDisabled  = "BALANCE_PAYMENT_DISABLED"
-	SettingBalanceRechargeMult = "BALANCE_RECHARGE_MULTIPLIER"
+	SettingPaymentEnabled            = "payment_enabled"
+	SettingMinRechargeAmount         = "MIN_RECHARGE_AMOUNT"
+	SettingMaxRechargeAmount         = "MAX_RECHARGE_AMOUNT"
+	SettingDailyRechargeLimit        = "DAILY_RECHARGE_LIMIT"
+	SettingOrderTimeoutMinutes       = "ORDER_TIMEOUT_MINUTES"
+	SettingMaxPendingOrders          = "MAX_PENDING_ORDERS"
+	SettingEnabledPaymentTypes       = "ENABLED_PAYMENT_TYPES"
+	SettingLoadBalanceStrategy       = "LOAD_BALANCE_STRATEGY"
+	SettingWalletSubscriptionEnabled = "WALLET_SUBSCRIPTION_ENABLED"
+	SettingBalancePayDisabled        = "BALANCE_PAYMENT_DISABLED"
+	SettingBalanceRechargeMult       = "BALANCE_RECHARGE_MULTIPLIER"
 	// SettingRechargeBonusEnabled / SettingRechargeBonusPercent 控制充值成功入账时
 	// 在换算后余额上额外赠送的比例。关闭时 percent 保留但不生效。
 	SettingRechargeBonusEnabled = "RECHARGE_BONUS_ENABLED"
@@ -65,6 +66,7 @@ type PaymentConfig struct {
 	OrderTimeoutMin           int      `json:"order_timeout_minutes"`
 	MaxPendingOrders          int      `json:"max_pending_orders"`
 	EnabledTypes              []string `json:"enabled_payment_types"`
+	WalletSubscriptionEnabled bool     `json:"wallet_subscription_enabled"`
 	BalanceDisabled           bool     `json:"balance_disabled"`
 	BalanceRechargeMultiplier float64  `json:"balance_recharge_multiplier"`
 	RechargeBonusEnabled      bool     `json:"recharge_bonus_enabled"`
@@ -109,6 +111,7 @@ type UpdatePaymentConfigRequest struct {
 	OrderTimeoutMin           *int     `json:"order_timeout_minutes"`
 	MaxPendingOrders          *int     `json:"max_pending_orders"`
 	EnabledTypes              []string `json:"enabled_payment_types"`
+	WalletSubscriptionEnabled *bool    `json:"wallet_subscription_enabled"`
 	BalanceDisabled           *bool    `json:"balance_disabled"`
 	BalanceRechargeMultiplier *float64 `json:"balance_recharge_multiplier"`
 	RechargeBonusEnabled      *bool    `json:"recharge_bonus_enabled"`
@@ -245,7 +248,7 @@ func (s *PaymentConfigService) GetPaymentConfig(ctx context.Context) (*PaymentCo
 	keys := []string{
 		SettingPaymentEnabled, SettingMinRechargeAmount, SettingMaxRechargeAmount,
 		SettingDailyRechargeLimit, SettingOrderTimeoutMinutes, SettingMaxPendingOrders,
-		SettingEnabledPaymentTypes, SettingBalancePayDisabled, SettingBalanceRechargeMult, SettingRechargeBonusEnabled, SettingRechargeBonusPercent, SettingRechargeBonusFirstOnly, SettingRechargeBonusMaxAmount, SettingSubscriptionUSDToCNYRate, SettingRechargeFeeRate, SettingLoadBalanceStrategy,
+		SettingEnabledPaymentTypes, SettingWalletSubscriptionEnabled, SettingBalancePayDisabled, SettingBalanceRechargeMult, SettingRechargeBonusEnabled, SettingRechargeBonusPercent, SettingRechargeBonusFirstOnly, SettingRechargeBonusMaxAmount, SettingSubscriptionUSDToCNYRate, SettingRechargeFeeRate, SettingLoadBalanceStrategy,
 		SettingRechargeBonusTiers, SettingRechargeBonusMode, SettingRechargeBonusNotice,
 		SettingProductNamePrefix, SettingProductNameSuffix,
 		SettingHelpImageURL, SettingHelpText,
@@ -273,6 +276,7 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 		DailyLimit:                pcParseFloat(vals[SettingDailyRechargeLimit], 0),
 		OrderTimeoutMin:           pcParseInt(vals[SettingOrderTimeoutMinutes], defaultOrderTimeoutMin),
 		MaxPendingOrders:          pcParseInt(vals[SettingMaxPendingOrders], defaultMaxPendingOrders),
+		WalletSubscriptionEnabled: vals[SettingWalletSubscriptionEnabled] == "true",
 		BalanceDisabled:           vals[SettingBalancePayDisabled] == "true",
 		BalanceRechargeMultiplier: normalizeBalanceRechargeMultiplier(pcParseFloat(vals[SettingBalanceRechargeMult], defaultBalanceRechargeMultiplier)),
 		RechargeBonusEnabled:      vals[SettingRechargeBonusEnabled] == "true",
@@ -425,6 +429,9 @@ func (s *PaymentConfigService) UpdatePaymentConfig(ctx context.Context, req Upda
 	}
 	if req.EnabledTypes != nil {
 		m[SettingEnabledPaymentTypes] = strings.Join(req.EnabledTypes, ",")
+	}
+	if req.WalletSubscriptionEnabled != nil {
+		m[SettingWalletSubscriptionEnabled] = formatBoolOrEmpty(req.WalletSubscriptionEnabled)
 	}
 	if req.BalanceDisabled != nil {
 		m[SettingBalancePayDisabled] = formatBoolOrEmpty(req.BalanceDisabled)

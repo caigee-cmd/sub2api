@@ -34,7 +34,7 @@
           <span class="font-mono text-gray-900 dark:text-white">#{{ order?.id }}</span>
         </div>
         <div class="mt-1 flex justify-between text-sm">
-          <span class="text-gray-500 dark:text-gray-400">{{ t('payment.orders.creditedAmount') }}</span>
+          <span class="text-gray-500 dark:text-gray-400">{{ t(order?.payment_type === 'wallet' ? 'payment.admin.orderAmount' : 'payment.orders.creditedAmount') }}</span>
           <span class="font-medium text-gray-900 dark:text-white">{{ creditedAmountSymbol }}{{ order?.amount?.toFixed(2) }}</span>
         </div>
         <div class="mt-1 flex justify-between text-sm">
@@ -47,8 +47,11 @@
         </div>
       </div>
 
+      <p v-if="order?.payment_type === 'wallet'" class="text-sm text-gray-600 dark:text-gray-300">
+        {{ t('payment.admin.walletRefund', { amount: paymentAmountSymbol + order.pay_amount.toFixed(2) }) }}
+      </p>
       <!-- Deduct Balance -->
-      <div>
+      <div v-else>
         <div class="flex items-center gap-2">
           <input
             id="deduct-balance"
@@ -92,7 +95,7 @@
       </div>
 
       <!-- Refund Amount -->
-      <div>
+      <div v-if="order?.payment_type !== 'wallet'">
         <label class="input-label">{{ t('payment.admin.refundAmount') }}</label>
         <div class="relative">
           <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">{{ creditedAmountSymbol }}</span>

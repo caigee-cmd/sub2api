@@ -331,6 +331,7 @@ export default {
     actualPay: '实付金额',
     createOrder: '确认支付',
     methods: {
+      wallet: '账户余额',
       easypay: '易支付',
       alipay: '支付宝',
       wxpay: '微信支付',
@@ -547,6 +548,7 @@ export default {
       expiresAt: '过期时间',
       feeRate: '手续费率',
       refund: '退款',
+      walletRefund: '将全额退回 {amount} 至账户余额，并扣回本单套餐时长。升级订单不会自动恢复原套餐。',
       refundOrder: '退款订单',
       refundAmount: '退款金额',
       maxRefundable: '最大可退金额',

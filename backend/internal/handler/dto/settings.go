@@ -281,6 +281,7 @@ type SystemSettings struct {
 	PaymentRechargeBonusPercent      float64  `json:"payment_recharge_bonus_percent"`
 	PaymentRechargeBonusFirstOnly    bool     `json:"payment_recharge_bonus_first_only"`
 	PaymentRechargeBonusMaxAmount    float64  `json:"payment_recharge_bonus_max_amount"`
+	PaymentWalletSubscriptionEnabled bool     `json:"payment_wallet_subscription_enabled"`
 	PaymentSubscriptionUSDToCNYRate  float64  `json:"payment_subscription_usd_to_cny_rate"`
 	PaymentRechargeFeeRate           float64  `json:"payment_recharge_fee_rate"`
 	// 充值赠送阶梯与活动文案

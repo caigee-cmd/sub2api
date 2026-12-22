@@ -700,6 +700,7 @@ export interface SystemSettings {
   payment_recharge_bonus_percent: number;
   payment_recharge_bonus_first_only: boolean;
   payment_recharge_bonus_max_amount: number;
+  payment_wallet_subscription_enabled?: boolean;
   payment_subscription_usd_to_cny_rate: number;
   payment_recharge_fee_rate: number;
   payment_recharge_bonus_tiers?: RechargeBonusTier[];
@@ -1028,6 +1029,7 @@ export interface UpdateSettingsRequest {
   payment_recharge_bonus_percent?: number;
   payment_recharge_bonus_first_only?: boolean;
   payment_recharge_bonus_max_amount?: number;
+  payment_wallet_subscription_enabled?: boolean;
   payment_subscription_usd_to_cny_rate?: number;
   payment_recharge_fee_rate?: number;
   payment_recharge_bonus_tiers?: RechargeBonusTier[];
