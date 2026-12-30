@@ -79,6 +79,23 @@ func RegisterUserRoutes(
 			}
 		}
 
+		subsites := authenticated.Group("/subsites")
+		subsites.GET("/me", h.Subsite.Me)
+		subsites.POST("/apply", h.Subsite.Apply)
+		subsites.PUT("/settings", h.Subsite.UpdateSettings)
+		subsites.PUT("/brand", h.Subsite.UpdateBrand)
+		subsites.PUT("/pricing", h.Subsite.UpdatePricing)
+		subsites.POST("/invites", h.Subsite.IssueInvite)
+		subsites.POST("/invites/preview", h.Subsite.PreviewInvite)
+		subsites.POST("/join", h.Subsite.Join)
+		subsites.GET("/memberships", h.Subsite.Memberships)
+		subsites.POST("/memberships/:id/keys", h.Subsite.CreateMemberKey)
+		subsites.GET("/memberships/:id/usage", panelRateLimiter.Heavy(), h.Subsite.MemberUsage)
+		subsites.GET("/customers", panelRateLimiter.Heavy(), h.Subsite.Customers)
+		subsites.PUT("/customers/:id/label", h.Subsite.SetCustomerLabel)
+		subsites.PUT("/customers/:id/status", h.Subsite.SetCustomerStatus)
+		subsites.GET("/usage", panelRateLimiter.Heavy(), h.Subsite.OwnerUsage)
+
 		// API Key管理
 		keys := authenticated.Group("/keys")
 		{

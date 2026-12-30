@@ -165,13 +165,13 @@ func reserveInflightBalanceCtx(
 		return ctx, inflightNoop, nil
 	}
 	estimate, priced := estimator.EstimateInflightReservation(ctx, apiKey, req)
-	if !priced && billing.InflightReservationFailClosedOnUnpriced() {
+	if !priced && (apiKey.Subsite != nil || billing.InflightReservationFailClosedOnUnpriced()) {
 		return ctx, inflightNoop, service.ErrInsufficientBalance
 	}
 	if estimate <= 0 {
 		return ctx, inflightNoop, nil
 	}
-	res, err := billing.ReserveInflight(ctx, apiKey.User, apiKey.Group, subscription, estimate)
+	res, err := billing.ReserveGatewayInflight(ctx, apiKey, subscription, estimate)
 	if err != nil {
 		return ctx, inflightNoop, err
 	}

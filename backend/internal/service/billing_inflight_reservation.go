@@ -67,11 +67,12 @@ const (
 // 所有方法对 nil 接收者安全。
 type InflightReservation struct {
 	// cache 为 nil 表示未登记余额维度的预留。
-	cache     InflightBalanceReservationCache
-	userID    int64
-	requestID string
-	amount    float64
-	ttl       time.Duration
+	cache             InflightBalanceReservationCache
+	userID            int64
+	requestID         string
+	amount            float64
+	priorBalanceHolds float64 // Already reserved against this customer's wallet when this request was admitted.
+	ttl               time.Duration
 	// scopes 是同一金额在订阅 / API Key 维度登记的预留（与余额维度共用 requestID），不续期。
 	scopeCache InflightScopeReservationCache
 	scopes     []string
@@ -340,7 +341,7 @@ func (s *BillingCacheService) reserveInflight(ctx context.Context, user *User, g
 		return nil, ErrInsufficientBalance
 	}
 
-	r := &InflightReservation{cache: rc, userID: user.ID, requestID: requestID, amount: estimate, ttl: ttl}
+	r := &InflightReservation{cache: rc, userID: user.ID, requestID: requestID, amount: estimate, priorBalanceHolds: inflight, ttl: ttl}
 	r.refs.Store(1)
 	if renewer, ok := s.cache.(InflightBalanceReservationRenewer); renew && ok && renewer != nil {
 		r.startRenewal(renewer)
@@ -505,6 +506,9 @@ func inflightPricingAt(ctx context.Context) time.Time {
 }
 
 func (d inflightEstimateDeps) rates(ctx context.Context, apiKey *APIKey, pricingAt time.Time) (text, image float64) {
+	if apiKey != nil && apiKey.Subsite != nil {
+		return apiKey.Subsite.Retail, apiKey.Subsite.Retail
+	}
 	rate := 1.0
 	if d.cfg != nil && d.cfg.Default.RateMultiplier > 0 {
 		rate = d.cfg.Default.RateMultiplier

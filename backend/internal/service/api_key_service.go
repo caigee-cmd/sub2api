@@ -298,6 +298,7 @@ type RateLimitCacheInvalidator interface {
 }
 
 type APIKeyService struct {
+	subsiteRepo               SubsiteCustomerRepository
 	apiKeyRepo                APIKeyRepository
 	userRepo                  UserRepository
 	groupRepo                 GroupRepository
@@ -394,20 +395,21 @@ func (s *APIKeyService) compileAPIKeyIPRules(apiKey *APIKey) {
 
 // GenerateKey 生成随机API Key
 func (s *APIKeyService) GenerateKey() (string, error) {
+	prefix := s.cfg.Default.APIKeyPrefix
+	if prefix == "" {
+		prefix = "sk-"
+	}
+	return generatePrefixedKey(prefix)
+}
+
+func generatePrefixedKey(prefix string) (string, error) {
 	// 生成32字节随机数据
 	bytes := make([]byte, 32)
 	if _, err := rand.Read(bytes); err != nil {
 		return "", fmt.Errorf("generate random bytes: %w", err)
 	}
 
-	// 转换为十六进制字符串并添加前缀
-	prefix := s.cfg.Default.APIKeyPrefix
-	if prefix == "" {
-		prefix = "sk-"
-	}
-
-	key := prefix + hex.EncodeToString(bytes)
-	return key, nil
+	return prefix + hex.EncodeToString(bytes), nil
 }
 
 // ValidateCustomKey 验证自定义API Key格式
@@ -757,6 +759,36 @@ func (s *APIKeyService) GetByID(ctx context.Context, id int64) (*APIKey, error) 
 
 // GetByKey 根据Key字符串获取API Key（用于认证）
 func (s *APIKeyService) GetByKey(ctx context.Context, key string) (*APIKey, error) {
+	apiKey, err := s.getByKeyCached(ctx, key)
+	if err != nil || !strings.HasPrefix(key, subsiteKeyPrefix) {
+		return apiKey, err
+	}
+	// A paused membership must take effect even when this credential is cached.
+	if s.subsiteRepo == nil || apiKey == nil || apiKey.GroupID == nil {
+		return nil, ErrAPIKeyNotFound
+	}
+	site, active, err := s.subsiteRepo.CustomerKeyAccess(ctx, apiKey.ID, apiKey.UserID, *apiKey.GroupID)
+	if err != nil {
+		return nil, fmt.Errorf("check site membership: %w", err)
+	}
+	if !active {
+		return nil, ErrAPIKeyNotFound
+	}
+	if site != nil {
+		if apiKey.User == nil || apiKey.Group == nil || apiKey.Group.IsSubscriptionType() {
+			return nil, ErrAPIKeyNotFound
+		}
+		// Rates and balances change independently of API key cache invalidation.
+		keyCopy, user, group := *apiKey, *apiKey.User, *apiKey.Group
+		user.Balance = site.CustomerBalance
+		group.RateMultiplier = site.Retail
+		keyCopy.User, keyCopy.Group, keyCopy.Subsite = &user, &group, site
+		return &keyCopy, nil
+	}
+	return apiKey, nil
+}
+
+func (s *APIKeyService) getByKeyCached(ctx context.Context, key string) (*APIKey, error) {
 	// 非 UTF-8 的 key 不可能存在（生成和自定义的 key 都是 ASCII），且 Postgres 会以
 	// invalid byte sequence 拒绝该参数；直接按不存在处理，避免返回 500。
 	if len(key) == 0 || len(key) > MaxAPIKeyCredentialBytes || !utf8.ValidString(key) {
@@ -855,6 +887,9 @@ func (s *APIKeyService) Update(ctx context.Context, id int64, userID int64, req 
 	}
 
 	if req.GroupID != nil {
+		if strings.HasPrefix(apiKey.Key, subsiteKeyPrefix) && (apiKey.GroupID == nil || *apiKey.GroupID != *req.GroupID) {
+			return nil, ErrSubsiteAccess
+		}
 		// 验证分组权限
 		user, err := s.userRepo.GetByID(ctx, userID)
 		if err != nil {

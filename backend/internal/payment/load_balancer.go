@@ -111,7 +111,11 @@ func (lb *DefaultLoadBalancer) SelectInstance(
 
 	// Step 4: pick by strategy.
 	selected := lb.pickByStrategy(available, strategy)
-	return lb.buildSelection(selected.inst)
+	sel, err := lb.buildSelection(selected.inst)
+	if err == nil && sharedProvider(selected.inst.ProviderKey) {
+		sel.DailyLimit = getInstanceChannelLimits(selected.inst, paymentType).DailyLimit
+	}
+	return sel, err
 }
 
 // queryEnabledInstances returns enabled instances that support paymentType.
@@ -166,7 +170,11 @@ func (lb *DefaultLoadBalancer) queryEnabledInstances(
 	return matched, nil
 }
 
-// attachDailyUsage queries daily usage for each instance in a single pass.
+func sharedProvider(key string) bool {
+	return key == TypeAlipay || key == TypeWxpay || key == TypeEasyPay
+}
+
+// attachDailyUsage batches the main site's usage and any shared allowances.
 // Usage includes PENDING orders to avoid over-committing capacity.
 func (lb *DefaultLoadBalancer) attachDailyUsage(
 	ctx context.Context,
@@ -176,8 +184,12 @@ func (lb *DefaultLoadBalancer) attachDailyUsage(
 
 	// Collect instance IDs.
 	ids := make([]string, len(instances))
+	var sharedIDs []string
 	for i, inst := range instances {
 		ids[i] = fmt.Sprintf("%d", inst.ID)
+		if sharedProvider(inst.ProviderKey) {
+			sharedIDs = append(sharedIDs, ids[i])
+		}
 	}
 
 	// Batch query: sum pay_amount grouped by provider_instance_id.
@@ -207,6 +219,10 @@ func (lb *DefaultLoadBalancer) attachDailyUsage(
 		usageMap[r.InstanceID] = r.Sum
 	}
 
+	if err := lb.augmentSharedUsage(ctx, sharedIDs, todayStart, usageMap); err != nil {
+		// Selection is advisory. Limited providers are checked under lock before insert.
+		slog.Warn("shared daily usage query failed", "error", err)
+	}
 	candidates := make([]instanceCandidate, len(instances))
 	for i, inst := range instances {
 		candidates[i] = instanceCandidate{
@@ -245,6 +261,12 @@ func filterByLimits(candidates []instanceCandidate, paymentType PaymentType, ord
 		result = append(result, c)
 	}
 	return result
+}
+
+// InstanceChannelLimits exposes the same per-method limits used at selection
+// to checkouts that must reject, rather than fall back, when limits are hit.
+func InstanceChannelLimits(inst *dbent.PaymentProviderInstance, method PaymentType) ChannelLimits {
+	return getInstanceChannelLimits(inst, method)
 }
 
 // getInstanceChannelLimits returns the channel limits for a specific payment type.

@@ -78,6 +78,11 @@ func APIKeyAuthWithSubscriptionGoogle(apiKeyService *service.APIKeyService, subs
 			return
 		}
 
+		if status, _, message := checkSubsiteGateway(c, cfg, apiKey); status != 0 {
+			abortWithGoogleError(c, status, message)
+			return
+		}
+
 		// 同 api_key_auth.go：早退中断前也写入 Ops 回退 key，便于错误日志展示
 		// user/group/platform。
 		SetOpsFallbackAPIKey(c, apiKey)

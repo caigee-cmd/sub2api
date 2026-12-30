@@ -72,6 +72,12 @@ func NewAlipay(instanceID string, config map[string]string) (*Alipay, error) {
 	}, nil
 }
 
+// ValidateCredentials parses both keys without calling the gateway.
+func (a *Alipay) ValidateCredentials() error {
+	_, err := a.getClient()
+	return err
+}
+
 func (a *Alipay) getClient() (*alipay.Client, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -221,6 +227,9 @@ func (a *Alipay) createPrecreateTrade(ctx context.Context, client *alipay.Client
 
 func (a *Alipay) createPagePayTrade(client *alipay.Client, req payment.CreatePaymentRequest, notifyURL, returnURL string) (*payment.CreatePaymentResponse, error) {
 	param := alipay.TradePagePay{}
+	if req.ExpiresAt != nil {
+		param.TimeExpire = req.ExpiresAt.In(time.FixedZone("CST", 8*3600)).Format(time.DateTime)
+	}
 	param.OutTradeNo = req.OrderID
 	param.TotalAmount = req.Amount
 	param.Subject = req.Subject
@@ -259,6 +268,12 @@ func (a *Alipay) QueryOrder(ctx context.Context, tradeNo string) (*payment.Query
 		return nil, fmt.Errorf("alipay TradeQuery: %w", err)
 	}
 
+	if result == nil {
+		return nil, fmt.Errorf("alipay TradeQuery: empty response")
+	}
+	if result.SubCode == alipayErrTradeNotExist {
+		return &payment.QueryOrderResponse{TradeNo: tradeNo, Status: payment.ProviderStatusPending}, nil
+	}
 	status := payment.ProviderStatusPending
 	switch result.TradeStatus {
 	case alipay.TradeStatusSuccess, alipay.TradeStatusFinished:
@@ -280,7 +295,11 @@ func (a *Alipay) QueryOrder(ctx context.Context, tradeNo string) (*payment.Query
 		}
 	}
 
+	totalFen, _ := payment.YuanToFen(result.TotalAmount)
 	return &payment.QueryOrderResponse{
+		OrderID:  result.OutTradeNo,
+		TotalFen: totalFen,
+		Currency: result.TransCurrency,
 		TradeNo:  result.TradeNo,
 		Status:   status,
 		Amount:   amount,

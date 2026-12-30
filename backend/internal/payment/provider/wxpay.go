@@ -240,7 +240,8 @@ func (w *Wxpay) prepayNative(ctx context.Context, c *core.Client, req payment.Cr
 	svc := native.NativeApiService{Client: c}
 	cur := wxpayCurrency
 	resp, _, err := wxpayNativePrepay(ctx, svc, native.PrepayRequest{
-		Appid: core.String(w.config["appId"]), Mchid: core.String(w.config["mchId"]),
+		TimeExpire: req.ExpiresAt,
+		Appid:      core.String(w.config["appId"]), Mchid: core.String(w.config["mchId"]),
 		Description: core.String(req.Subject), OutTradeNo: core.String(req.OrderID),
 		NotifyUrl: core.String(notifyURL),
 		Amount:    &native.Amount{Total: core.Int64(totalFen), Currency: &cur},
@@ -401,9 +402,9 @@ func (w *Wxpay) QueryOrder(ctx context.Context, tradeNo string) (*payment.QueryO
 	if err != nil {
 		return nil, fmt.Errorf("wxpay query order: %w", err)
 	}
-	var amt float64
+	var totalFen int64
 	if tx.Amount != nil && tx.Amount.Total != nil {
-		amt = payment.FenToYuan(*tx.Amount.Total)
+		totalFen = *tx.Amount.Total
 	}
 	id := tradeNo
 	if tx.TransactionId != nil {
@@ -413,12 +414,16 @@ func (w *Wxpay) QueryOrder(ctx context.Context, tradeNo string) (*payment.QueryO
 	if tx.SuccessTime != nil {
 		pa = *tx.SuccessTime
 	}
+	meta := buildWxpayTransactionMetadata(tx)
 	return &payment.QueryOrderResponse{
+		OrderID:  wxSV(tx.OutTradeNo),
+		TotalFen: totalFen,
+		Currency: meta[wxpayMetadataCurrency],
 		TradeNo:  id,
 		Status:   mapWxState(wxSV(tx.TradeState)),
-		Amount:   amt,
+		Amount:   payment.FenToYuan(totalFen),
 		PaidAt:   pa,
-		Metadata: buildWxpayTransactionMetadata(tx),
+		Metadata: meta,
 	}, nil
 }
 

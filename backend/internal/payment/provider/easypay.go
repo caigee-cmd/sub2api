@@ -317,20 +317,37 @@ func (e *EasyPay) QueryOrder(ctx context.Context, tradeNo string) (*payment.Quer
 		responseTradeNo = result.tradeNo
 	}
 	amount, _ := strconv.ParseFloat(result.money, 64)
+	fen, _ := payment.YuanToFen(result.money)
+	meta := e.MerchantIdentityMetadata()
+	if result.pid != "" {
+		meta["query_pid"] = result.pid
+	}
+	if result.method != "" {
+		meta["query_type"] = result.method
+	}
+	currency := result.currency
+	if currency == "" {
+		currency = payment.DefaultPaymentCurrency
+	}
 	return &payment.QueryOrderResponse{
+		OrderID:  result.orderID,
+		TotalFen: fen,
+		Currency: currency,
 		TradeNo:  responseTradeNo,
 		Status:   result.status,
 		Amount:   amount,
-		Metadata: e.MerchantIdentityMetadata(),
+		Metadata: meta,
 	}, nil
 }
 
 // easyPayQueryResult is the normalized api.php?act=order answer. tradeNo is
 // the upstream trade number exactly as returned (empty when absent).
 type easyPayQueryResult struct {
-	status  string
-	money   string
-	tradeNo string
+	pid, method, currency string
+	orderID               string
+	status                string
+	money                 string
+	tradeNo               string
 }
 
 func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQueryResult, error) {
@@ -358,6 +375,9 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 	// Scalars are decoded leniently: PHP deployments commonly serialize
 	// integer columns as strings ("status":"1").
 	type easyPayQueryData struct {
+		PID         json.RawMessage `json:"pid"`
+		Method      json.RawMessage `json:"type"`
+		Currency    json.RawMessage `json:"currency"`
 		TradeStatus *string         `json:"trade_status"`
 		Status      json.RawMessage `json:"status"`
 		Money       json.RawMessage `json:"money"`
@@ -384,7 +404,8 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 	}
 	// When the upstream echoes the order identity it must be this order; some
 	// implementations silently ignore unknown lookup parameters.
-	if echoed := easyPayJSONScalar(pickEasyPayJSON(resp.OutTradeNo, resp.Data.OutTradeNo)); echoed != "" && echoed != strings.TrimSpace(outTradeNo) {
+	echoed := easyPayJSONScalar(pickEasyPayJSON(resp.OutTradeNo, resp.Data.OutTradeNo))
+	if echoed != "" && echoed != strings.TrimSpace(outTradeNo) {
 		return nil, fmt.Errorf("easypay query out_trade_no mismatch: expected %s, got %s", strings.TrimSpace(outTradeNo), echoed)
 	}
 
@@ -404,9 +425,13 @@ func (e *EasyPay) queryOrder(ctx context.Context, outTradeNo string) (*easyPayQu
 	}
 
 	return &easyPayQueryResult{
-		status:  status,
-		money:   easyPayJSONScalar(pickEasyPayJSON(resp.Money, resp.Data.Money)),
-		tradeNo: easyPayJSONScalar(pickEasyPayJSON(resp.TradeNo, resp.Data.TradeNo)),
+		orderID:  echoed,
+		pid:      easyPayJSONScalar(pickEasyPayJSON(resp.PID, resp.Data.PID)),
+		method:   easyPayJSONScalar(pickEasyPayJSON(resp.Method, resp.Data.Method)),
+		currency: easyPayJSONScalar(pickEasyPayJSON(resp.Currency, resp.Data.Currency)),
+		status:   status,
+		money:    easyPayJSONScalar(pickEasyPayJSON(resp.Money, resp.Data.Money)),
+		tradeNo:  easyPayJSONScalar(pickEasyPayJSON(resp.TradeNo, resp.Data.TradeNo)),
 	}, nil
 }
 

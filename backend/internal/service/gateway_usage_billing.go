@@ -298,7 +298,12 @@ func buildUsageBillingCommand(requestID string, usageLog *UsageLog, p *postUsage
 		return nil
 	}
 
+	sale, err := priceSubsiteUsage(p, usageLog)
+	if err != nil {
+		return nil
+	}
 	cmd := &UsageBillingCommand{
+		SubsiteSale:        sale,
 		RequestID:          requestID,
 		APIKeyID:           p.APIKey.ID,
 		UserID:             p.User.ID,
@@ -370,6 +375,10 @@ func applyUsageBilling(ctx context.Context, requestID string, usageLog *UsageLog
 		p.DeductionKey = balanceNotifyDeductionKey(cmd.APIKeyID, cmd.RequestID)
 	}
 	if cmd == nil || cmd.RequestID == "" || repo == nil {
+		// A storefront must never fall back to charging just the customer.
+		if p.APIKey != nil && p.APIKey.Subsite != nil {
+			return false, ErrSubsiteBilling
+		}
 		if p.SimpleModeKeyRateLimitOnly {
 			return false, ErrSimpleModeKeyRateLimitBillingUnavailable
 		}

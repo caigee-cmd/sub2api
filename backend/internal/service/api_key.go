@@ -46,6 +46,8 @@ type APIKey struct {
 	User                *User
 	Group               *Group
 	CurrentConcurrency  int
+	// Attached after the auth cache lookup; never serialized in a key response or shared cache.
+	Subsite *SubsiteKeyBilling `json:"-"`
 
 	// Quota fields
 	Quota     float64    // Quota limit in USD (0 = unlimited)

@@ -216,6 +216,11 @@ func (s *PaymentService) createOrderInTx(ctx context.Context, req CreateOrderReq
 	if err := s.checkDailyLimit(ctx, tx, req.UserID, limitAmount, cfg.DailyLimit); err != nil {
 		return nil, err
 	}
+	if exceeded, err := payment.MainOrderLimitExceeded(ctx, tx, sel, payAmount); err != nil {
+		return nil, fmt.Errorf("check shared provider allowance: %w", err)
+	} else if exceeded {
+		return nil, infraerrors.TooManyRequests("NO_AVAILABLE_INSTANCE", "no_available_instance")
+	}
 	tm := cfg.OrderTimeoutMin
 	if tm <= 0 {
 		tm = defaultOrderTimeoutMin

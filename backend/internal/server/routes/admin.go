@@ -42,6 +42,17 @@ func RegisterAdminRoutes(
 		// 用户管理
 		registerUserManagementRoutes(admin, h)
 
+		admin.GET("/subsites", h.Subsite.AdminList)
+		admin.GET("/subsites/:id/operations", h.Subsite.AdminOperations)
+		admin.PUT("/subsites/:id/operations", h.Subsite.AdminUpdateOperations)
+		admin.POST("/subsites/:id/review", h.Subsite.AdminReview)
+		admin.POST("/subsites/:id/payment-mode/review", h.Subsite.AdminReviewPaymentMode)
+		admin.GET("/subsites/:id/settlements", h.Subsite.AdminSettlements)
+		admin.POST("/subsites/:id/settlements/:payout_id/review", h.Subsite.ReviewPayout)
+		admin.GET("/subsites/:id/orders", h.Subsite.AdminOrders)
+		admin.POST("/subsites/:id/orders/:order_id/sync", h.Subsite.SyncAdminPayment)
+		admin.POST("/subsites/:id/orders/:order_id/reverse", h.Subsite.ReverseOrder)
+
 		// 分组管理
 		registerGroupRoutes(admin, h)
 
