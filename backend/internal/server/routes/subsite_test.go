@@ -134,7 +134,7 @@ func subsiteTestRouter(repo *subsiteSettingsRecorder) *gin.Engine {
 		c.Next()
 	})
 	RegisterUserRoutes(r.Group("/api/v1"), h, jwt, audit, nil, nil)
-	RegisterStorefrontRoutes(r.Group("/api/v1"), h.Subsite, jwt, audit, nil, nil, nil)
+	RegisterStorefrontRoutes(r.Group("/api/v1"), h.Subsite, h.ModelPlaza, jwt, audit, nil, nil, nil)
 	admin := middleware.AdminAuthMiddleware(func(c *gin.Context) {
 		if c.GetHeader("Authorization") != "Bearer admin-token" {
 			c.AbortWithStatus(http.StatusForbidden)

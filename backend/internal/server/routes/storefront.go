@@ -12,7 +12,7 @@ import (
 )
 
 // Keep independent store cookies out of primary-account and MCP routes.
-func RegisterStorefrontRoutes(v1 *gin.RouterGroup, h *handler.SubsiteHandler, jwt panel.JWTAuthMiddleware, audit panel.AuditLogMiddleware, settings *service.SettingService, limits *panel.PanelRateLimiter, redisClient *redis.Client) {
+func RegisterStorefrontRoutes(v1 *gin.RouterGroup, h *handler.SubsiteHandler, plaza *handler.ModelPlazaHandler, jwt panel.JWTAuthMiddleware, audit panel.AuditLogMiddleware, settings *service.SettingService, limits *panel.PanelRateLimiter, redisClient *redis.Client) {
 	if h == nil {
 		return
 	}
@@ -33,6 +33,7 @@ func RegisterStorefrontRoutes(v1 *gin.RouterGroup, h *handler.SubsiteHandler, jw
 	v1.GET("/storefront/payment-notify/:provider/:reference", h.SubsitePaymentNotify)
 	v1.GET("/storefront/site", limits.PublicIP(), h.ResolveStore, h.StorePublic)
 	public := v1.Group("/storefront", limits.PublicIP(), h.ResolveStoreAccess)
+	public.GET("/models", limit("models", 30), h.StoreModels(plaza))
 	public.POST("/register", limit("register", 5), h.StoreSignIn(true))
 	public.POST("/login", limit("login", 20), h.StoreSignIn(false))
 	public.POST("/logout", h.StoreLogout)
